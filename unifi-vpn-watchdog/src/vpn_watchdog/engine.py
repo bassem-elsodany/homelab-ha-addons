@@ -962,7 +962,7 @@ class Engine:
             b = dest(snap.routes[e["win"]]) | {"position": e["win"] + 1, "total": total} if e and e["applied"] else None
             devs.setdefault(snap.client_network(c) or "", []).append({
                 "mac": mac, "name": c.get("name") or "", "ip": c.get("ip"), "rate_bps": c.get("rate_bps"),
-                "active": (c.get("rate_bps") or 0) > 800, "wired": c.get("wired", False),
+                "active": (c.get("rate_bps") or 0) > 800, "wired": c.get("wired", False), "wifi": c.get("wifi"),
                 "bypass": b, "overridden": bool(e and not e["applied"]),
             })
 
@@ -990,7 +990,7 @@ class Engine:
             name = snap.networks.get(nid, nid)
             info = snap.network_info.get(nid, {})
             lst = sorted(devs.get(nid, []), key=lambda d: (d["bypass"] is None, -(d["rate_bps"] or 0), (d["name"] or d["ip"] or d["mac"]).lower()))
-            return {"id": nid, "name": name, "vlan": info.get("vlan"), "subnet": info.get("subnet"), "count": len(lst),
+            return {"id": nid, "name": name, "vlan": info.get("vlan"), "subnet": info.get("subnet"), "count": len(lst), "wifi": snap.wlans.get(nid, []),
                     "bypass_count": sum(1 for d in lst if d["bypass"]), "devices": lst}
 
         def tinfo(g: GroupCfg | None, t: Tunnel, active_id: str | None, policies: dict[str, Route]) -> dict[str, Any]:
@@ -1100,7 +1100,7 @@ class Engine:
                     notes.append(f"{label} is in {snap.networks.get(dn, dn)}, which group {owner_of_vlan[dn]} routes; this group's policy takes priority for {label}")
                 dev_rows.append({"mac": d.mac, "name": label if label != d.mac else "", "ip": c.get("ip") or k.get("ip"), "rate_bps": c.get("rate_bps"),
                                  "active": (c.get("rate_bps") or 0) > 800, "wired": c.get("wired", False), "bypass": None, "overridden": False,
-                                 "online": d.mac in snap.clients})
+                                 "online": d.mac in snap.clients, "wifi": c.get("wifi")})
             gdevs = set(self._group_devices(g))
             dev_live = bool(act and any(routing.owned_dev(r) and r.enabled and r.network_id == act.id and (set(r.target_macs) & gdevs) for r in snap.routes))
             if g.devices and not g.manage_routing:

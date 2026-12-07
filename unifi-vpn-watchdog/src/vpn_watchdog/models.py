@@ -99,6 +99,7 @@ class Snapshot:
     clients: dict[str, dict[str, Any]] = field(default_factory=dict)        # mac -> {name, ip, network}
     known: dict[str, dict[str, Any]] = field(default_factory=dict)          # every device UniFi knows, online or not: mac -> {name, ip, network, network_id}
     flows: dict[str, FlowStat] = field(default_factory=dict)                # VPN client id -> what its recent flows show (empty when unknown)
+    wlans: dict[str, list[str]] = field(default_factory=dict)               # network id -> names of the Wi-Fi networks on it (names only)
 
     def tunnel_by_ref(self, ref: str) -> Tunnel | None:
         """A tunnel by its UniFi id, or (for a caller that only has a name) by its name."""
