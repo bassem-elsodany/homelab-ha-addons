@@ -566,8 +566,9 @@ class Engine:
             if self.clock.now() - gs.last_attempt_ts < st.switching.attempt_gap_seconds:
                 gs.last_decision = f"waiting {st.switching.attempt_gap_seconds}s between attempts"
                 return
-        if not self._rate_ok(g, st, gs, hard, stop_on_cap=True):
-            return
+        dead = udm and gs.probe_failures >= st.detection.probe_failure_threshold      # the UDM test itself says this tunnel passes nothing:
+        if not self._rate_ok(g, st, gs, hard or dead, stop_on_cap=True):                # the minimum hold must not keep the group offline on it
+            return                                                                      # (the hourly and daily limits still apply)
         now = self.clock.now()
         if udm:
             gs.last_attempt_ts = now

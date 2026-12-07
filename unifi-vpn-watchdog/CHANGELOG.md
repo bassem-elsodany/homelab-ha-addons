@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+
+- **A dead VPN is left at once, whatever happened just before.** With the UDM test on, the 10 minute minimum hold no longer keeps a group on a tunnel the test calls dead (found live: right after going back to its first choice, that tunnel was dead and the VLAN stayed offline). The hold still delays going back up to a higher tunnel, and the limits of 3 switches or attempts per hour and 6 per day still apply.
+
 ## 1.2.1
 
 - **The UDM test is the only judge when it is on.** The guess from UniFi's traffic-flow log ("many flows got no answer") no longer fails a tunnel while the UDM test is on, because a few hundred kilobytes of mostly outgoing traffic is normal for a laptop or TV and the test measures the tunnel itself. Found on the first day: it moved a group off a tunnel the test called fine. Without the UDM test the flow check works as before.
