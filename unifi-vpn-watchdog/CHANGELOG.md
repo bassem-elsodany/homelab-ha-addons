@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.1
+
+Fixes found on the first real run of 1.1.0, where a scheduled rotation switched a group onto a VPN that was dead.
+
+- **The UDM test is fast however many VPNs are dead:** every tunnel is now tested at the same time (3 pings and one request each, at most about 5 s in total). Before, each dead VPN cost about 14 s one after the other, so three VPNs made the test slower than its 15 s limit and it timed out.
+- **"No answer" is never a pass:** with the UDM test active, a VPN the test could not judge before it gets traffic is refused, and is not banned (nothing is known against it). Nothing is even switched on to be tested while the UDM cannot be asked (SSH down, too busy, load above the limit, every VPN failing, internet down). A manual switch is refused the same way.
+- **A stopped group never rotates:** the rotation job no longer runs for a group whose VPN clients you switched off yourself, or that the watchdog stopped because a limit was reached. Resuming the group clears that.
+
 ## 1.1.0
 
 A real test of every VPN, run on the UDM itself. UniFi only says "connected", which stays true while a tunnel passes nothing, and its API cannot send a ping or a request through a VPN client. With an SSH login to the UDM the add-on now does it once a minute and fixes a dead VPN by itself, with limits so it can never overload the UDM.

@@ -431,7 +431,7 @@ class Engine:
             if gs.current_id and gs.current_id in snap.tunnels and gs.current_id not in self._disabled_by_me:
                 # the client in use was switched off, and not by the watchdog: you stopped it. Switching one back on would fight you
                 # (and every switch re-provisions the whole UniFi network), so the group pauses until you resume it.
-                gs.paused = True
+                gs.paused = gs.halted = True
                 gs.last_decision = "paused: every VPN client was switched off outside the watchdog (resume the group to let it choose one again)"
                 self._record("paused", f"group {g.name}: {gs.last_decision}", "warning")
                 log.warning("group %s: %s", g.name, gs.last_decision)
@@ -599,7 +599,7 @@ class Engine:
     def _stop_and_ask(self, g: GroupCfg, gs: GroupState, reason: str) -> None:
         """A switching limit was reached with the UDM test active: pause the group, say so once, and wait for you. With `probe.on_stop: direct` the group's
         VPN clients are switched off too, so its VLANs use the normal internet; with `keep` (default) they stay as they are. Nothing repeats until you resume."""
-        gs.paused = gs.stopped = True
+        gs.paused = gs.stopped = gs.halted = True
         gs.last_decision = f"stopped: {reason}. Resume the group in the add-on to let it choose again."
         self.store.touch()
         msg = f"{reason}. Switching more will not fix it and keeps the UDM busy, so the group is paused until you resume it."
@@ -625,6 +625,11 @@ class Engine:
         return expected_country(g, t)
 
     def _try(self, g: GroupCfg, cand: Tunnel, st: GroupSettings) -> tuple[bool, str]:
+        udm = bool(getattr(self.tester, "one_candidate_per_attempt", False))
+        if udm:        # nothing is switched on to be tested unless the UDM can be asked, and a candidate the test cannot judge never gets traffic
+            held = self.tester.context()
+            if held or self.tester.reading() is None:
+                return False, f"unverified: {held or 'the UDM could not be asked (SSH down or too busy)'}; nothing was switched on"
         ok, why = self._prepare(cand, st)
         if not ok:
             return False, why
@@ -633,6 +638,8 @@ class Engine:
             res = self.tester.test(cand, snap, pre=True, expect=self._expect(g, snap, cand))
             if res is not None and not res.ok:
                 return False, f"pre-test failed: {res.reason}"
+            if res is None and udm:
+                return False, "unverified: the UDM test could not judge it, so it gets no traffic"
         return True, "ok"
 
     def _prepare(self, cand: Tunnel, st: GroupSettings) -> tuple[bool, str]:
@@ -703,8 +710,8 @@ class Engine:
         if gs.rotation_sig != signature(job) or not gs.rotation_next_ts:
             gs.rotation_sig, gs.rotation_next_ts = signature(job), next_run(job, gs.rotation_last_ts, now)
             self.store.touch()
-        if gs.rotation_paused or cur is None or not ladder or healthy is False or now < gs.rotation_next_ts:
-            return False
+        if gs.rotation_paused or gs.halted or cur is None or not ladder or healthy is False or now < gs.rotation_next_ts:
+            return False        # (a halted group is one you stopped by hand or the watchdog stopped: rotating would switch a VPN on against that)
         self._rotate(g, st, gs, job, cur, ladder, "scheduled rotation")
         return True
 
@@ -818,7 +825,7 @@ class Engine:
 
     # ------------------------------------------------------------------ helpers
     def _quarantine(self, t: Tunnel, reason: str, st: GroupSettings) -> None:
-        if "paused: too many" in reason:            # the write budget stopped the attempt: nothing is wrong with the tunnel
+        if "paused: too many" in reason or reason.startswith("unverified:"):    # the write budget stopped the attempt, or it could not be judged: nothing is known against the tunnel
             return
         ts = self.store.tunnel(t.id)
         ts.fail_streak += 1
@@ -895,7 +902,7 @@ class Engine:
             self.store.touch()
             log.info("group %s paused", g.name)
         elif kind == "resume":
-            gs.paused = False
+            gs.paused = gs.halted = False
             if gs.stopped:          # you say it is fixed: start clean (the limits and bans came from the failure)
                 gs.stopped, gs.switches, gs.last_attempt_ts = False, [], 0.0
                 for t in self._pool(g, snap):
