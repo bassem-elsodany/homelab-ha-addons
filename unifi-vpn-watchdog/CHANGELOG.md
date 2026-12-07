@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+
+- **The old network map is gone.** "Show every VPN client and the fallback order" now opens a plain list: each group's VPN clients in their order, which one is in use, which failed and why and for how long it is left alone, and the clients that are in no group. The order is changed in Settings ("Change the order"). The phone layout shows the same list.
+
 ## 1.2.2
 
 - **A dead VPN is left at once, whatever happened just before.** With the UDM test on, the 10 minute minimum hold no longer keeps a group on a tunnel the test calls dead (found live: right after going back to its first choice, that tunnel was dead and the VLAN stayed offline). The hold still delays going back up to a higher tunnel, and the limits of 3 switches or attempts per hour and 6 per day still apply.

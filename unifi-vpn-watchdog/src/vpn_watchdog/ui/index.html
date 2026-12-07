@@ -400,6 +400,12 @@
   .ov-dot { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--idle2); } .ov-dot.t-ok { background: var(--ok); } .ov-dot.t-warn { background: var(--warn); } .ov-dot.t-bad { background: var(--bad); }
   .ov-evm { min-width: 0; overflow-wrap: anywhere; }
   .ov-more { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin: 20px 0 14px; padding: 14px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .ov-list { margin-bottom: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .ov-lhead { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 16px 20px; } .ov-lhead b { font-size: 17px; } .ov-lhead > span { font-size: 14px; color: var(--muted); } .ov-lhead .grow { flex: 1; }
+  .ov-trow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 12px 20px; border-top: 1px solid var(--line); } .ov-trow.s-on { background: var(--okbg); }
+  .ov-tnum { flex: none; width: 24px; font-size: 13px; font-weight: 600; color: var(--muted); } .ov-tname { flex: 1 1 260px; min-width: 0; font: 14px 'IBM Plex Mono', monospace; overflow-wrap: anywhere; }
+  .ov-tstate { flex: none; width: 108px; } .ov-tnote { flex: 1 1 240px; min-width: 0; font-size: 13px; color: var(--muted); } .ov-tnet { flex: none; width: 96px; text-align: right; font: 12px 'IBM Plex Mono', monospace; color: var(--muted); }
+  .ov-tmore { padding: 6px 20px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
   .ov-link { background: none; border: 0; padding: 8px 0; font: inherit; font-size: 14px; color: var(--accentink); cursor: pointer; } .ov-link:hover { text-decoration: underline; }
 </style>
 </head>
@@ -425,7 +431,7 @@
     <button data-tab="settings">Settings</button>
   </nav>
 
-  <section id="tab-status"><div id="overview"><div class="loading"><span class="spin big"></span><div>Loading from UniFi...</div></div></div><div class="ov-more"><span id="ovcount"></span><span class="grow"></span><button class="ov-link" id="ovtoggle" aria-expanded="false" aria-controls="detailsBox">Show every VPN client and the fallback order</button></div><div id="detailsBox" class="hide"><div class="vfilter hide" id="vfilterBox"><input id="vfilter" type="search" placeholder="Find a VLAN, device, IP or MAC" aria-label="Find a VLAN or device"></div><div id="map"><svg id="links"></svg><div class="loading"><span class="spin big"></span><div>Loading from UniFi...</div></div></div></div></section>
+  <section id="tab-status"><div id="overview"><div class="loading"><span class="spin big"></span><div>Loading from UniFi...</div></div></div><div class="ov-more"><span id="ovcount"></span><span class="grow"></span><button class="ov-link" id="ovtoggle" aria-expanded="false" aria-controls="detailsBox">Show every VPN client and the fallback order</button></div><div id="detailsBox" class="hide"></div></section>
 
   <section id="tab-events" class="hide"><div class="card" id="events"></div></section>
 
@@ -475,7 +481,6 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const fmtIn = (sec) => { const m = Math.round(sec / 60), h = Math.floor(m / 60), d = Math.floor(h / 24); return d >= 1 ? `${d} d ${h % 24} h` : h >= 1 ? `${h} h ${m % 60} min` : m >= 1 ? `${m} min` : "under a minute"; };
 const fmtWhen = (ts) => { const t = new Date(ts * 1000), n = new Date(), day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), dd = Math.round((day(t) - day(n)) / 864e5), hm = t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }); return (dd === 0 ? "today" : dd === 1 ? "tomorrow" : dd === -1 ? "yesterday" : t.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })) + " " + hm; };
 const ago = (ts) => { if (!ts) return "never"; const s = Math.max(0, Math.round(Date.now() / 1000 - ts)); return s < 90 ? s + "s ago" : Math.round(s / 60) + "m ago"; };
-const bps = (n) => n == null ? "-" : n > 1e6 ? (n / 1e6).toFixed(1) + " Mbps" : n > 1e3 ? (n / 1e3).toFixed(0) + " kbps" : n + " bps";
 const get = (o, p) => p.split(".").reduce((a, k) => (a == null ? a : a[k]), o);
 const set = (o, p, v) => { const ks = p.split("."); const last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; };
 
@@ -500,123 +505,24 @@ async function refreshInner() {
   ["checkNow", "pauseAll", "resumeAll", "saveCfg", "validate"].forEach((id) => ($("#" + id).disabled = !can));
   $("#resumeAll").classList.toggle("hide", !(data.map && data.map.groups.some((g) => g.paused)));
   if (data.version) { const v = $("#ver"); v.textContent = "v" + data.version; v.classList.remove("hide"); }
-  renderOverview(data); if (detailsOpen) renderMap(data); renderEvents(data); phRefresh();
+  renderOverview(data); renderEvents(data); phRefresh();
 }
 
-const natural = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
 const rate = (n) => n == null ? "" : n <= 800 ? "idle" : n < 1e6 ? Math.round(n / 1e3) + " kbps" : (n / 1e6).toFixed(1) + " Mbps";
-const tcolor = (t) => t.status === "CONNECTED" ? "ok" : (t.status || t.enabled) ? "warn" : "idle";
-const tlabel = (t) => t.status === "CONNECTED" ? "connected" : t.status ? t.status.toLowerCase() : t.enabled ? "starting" : "disconnected";
 let selected = null;           // {kind: "tun", g, name} | {kind: "dev", mac}
 const vsearch = {}, vexp = {}, poolOpen = new Set();
 let selNet = null, vfilter = "";             // the VLAN picked on the left (the group and egress on the right follow it), and the filter box
 try { selNet = localStorage.getItem("wd_net"); } catch (e) {}
-const NETCAP = 5;
 let toastTimer = null;
 const mapData = () => (status && status.map) || { groups: [], direct: [] };
 function toast(msg, ms = 4000, spin = false) { const el = $("#toast"); clearTimeout(toastTimer); if (!msg) { el.classList.add("hide"); return; } el.innerHTML = (spin ? '<span class="spin" style="margin-right:8px"></span>' : "") + esc(msg); el.classList.remove("hide"); toastTimer = setTimeout(() => el.classList.add("hide"), ms); }
 
-function devRow(d) {
-  const sel = selected && selected.kind === "dev" && selected.mac === d.mac ? "sel" : "";
-  const tip = d.bypass ? `has its own route: ${d.bypass.kind === "vpn" ? "through " + d.bypass.tunnel : "the normal connection"} (policy #${d.bypass.position}: ${d.bypass.policy})` : d.overridden ? "its own policy is overridden by a policy higher in the UniFi list" : `${d.mac}${d.wired ? ", wired" : ""}`;
-  const vpn = d.bypass && d.bypass.kind === "vpn";
-  return `<div class="dev ${d.bypass ? "byp" : ""} ${vpn ? "ownv" : ""} ${sel}" data-mac="${esc(d.mac)}" title="${esc(tip)}"><i class="${d.active ? "" : "idle"}" ${d.bypass ? `style="background:var(${vpn ? "--own" : "--warn"})"` : ""}></i>
-    <span>${d.name && d.name !== d.ip ? esc(d.name) : '<span class="muted">unnamed</span>'}${d.bypass ? " ↗" : ""}${d.overridden ? ' <b class="warn">⚠</b>' : ""}</span><span>${esc(d.ip || "")}</span><span>${rate(d.rate_bps)}</span></div>`;
-}
 function netAddr(c) {
   const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)\/(\d+)$/.exec(c || ""); if (!m) return c || "";
   const bits = +m[5], ip = ((+m[1] << 24) | (+m[2] << 16) | (+m[3] << 8) | +m[4]) >>> 0, mask = bits === 0 ? 0 : (0xFFFFFFFF << (32 - bits)) >>> 0, n = (ip & mask) >>> 0;
   return [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join(".") + "/" + bits;
 }
-const fq = () => vfilter.trim().toLowerCase();
-const netNameHit = (n) => { const q = fq(); return !!q && [n.name, n.vlan != null ? "vlan " + n.vlan : "", n.subnet].some((x) => (x || "").toLowerCase().includes(q)); };
-const devHit = (d) => { const q = fq(); return !!q && [d.name, d.ip, d.mac].some((x) => (x || "").toLowerCase().includes(q)); };
-const netMatches = (n) => !fq() || netNameHit(n) || n.devices.some(devHit);
 const allNets = (m) => m.groups.flatMap((g) => g.networks.map((n) => ({ n, g })).concat(g.device_net ? [{ n: g.device_net, g }] : [])).concat(m.direct.map((n) => ({ n, g: null })));     // every VLAN, with the group it belongs to (null: no VPN)
-function devList(n) {               // the devices shown inside the picked VLAN's box: the first few, "Show all" for the rest, a search box when there are many
-  const q = (vsearch[n.id] || (netNameHit(n) ? "" : vfilter) || "").trim().toLowerCase(), exp = !!vexp[n.id];
-  const list = n.devices.filter((d) => !q || [d.name, d.ip, d.mac].some((x) => (x || "").toLowerCase().includes(q)));
-  const byp = list.filter((d) => d.bypass), rest = list.filter((d) => !d.bypass);
-  const shown = exp || q ? list : rest.slice(0, Math.max(0, 6 - Math.min(byp.length, 2))).concat(byp.slice(0, 2));
-  const none = n.devices.length ? "No device matches." : "No devices connected right now.";
-  return { html: shown.map(devRow).join("") || `<div class="muted" style="padding:6px 0">${none}</div>`, total: list.length, expanded: exp || !!q };
-}
-function netBox(n, g, sel) {        // one VLAN as a box in the list on the left: click it and the group and the egress on the right follow, and its devices open inside the box
-  const sub = [n.vlan != null ? "VLAN " + n.vlan : (String(n.id).startsWith("grp-dev:") ? "devices of the group" : null), sel ? netAddr(n.subnet) : null, `${n.count} device${n.count === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
-  const vk = String(n.id).startsWith("grp-dev:") ? "dev" : g ? "net" : "direct";
-  const head = `<div class="vh" data-vpick="${esc(n.id)}" role="button" tabindex="0" aria-pressed="${sel}"><span class="vico ${g ? "" : "nv"}">${VICO[vk]}</span><span class="dot ${g ? "b" : "idle"}"></span><span class="vn"><b>${esc(n.name)}</b><small>${esc(sub)}</small></span><span class="gtag ${g ? "" : "nv"}">${g ? esc(g.unmanaged ? "no group" : g.name) : "no VPN"}</span></div>`;
-  if (!sel) return `<div class="vc cmp ${g ? "" : "direct"}" data-net="${esc(n.id)}" data-grp="${g ? esc(g.name) : ""}">${head}</div>`;
-  const dl = devList(n);
-  return `<div class="vc sel ${g ? "" : "direct"}" data-net="${esc(n.id)}" data-grp="${g ? esc(g.name) : ""}">${head}<div class="vcard">
-    ${n.count > 6 ? `<input class="vs" data-net="${esc(n.id)}" placeholder="Find a device or IP" aria-label="Find a device in ${esc(n.name)}" value="${esc(vsearch[n.id] || "")}">` : ""}
-    <div class="vlist ${dl.expanded ? "exp" : ""}" data-net="${esc(n.id)}">${dl.html}</div>
-    ${n.count > 6 && !(vsearch[n.id] || "").trim() && !fq() ? `<div class="vfr"><span class="vf" data-net="${esc(n.id)}">${vexp[n.id] ? "Show fewer" : `Show all ${n.count} devices`}</span>${vexp[n.id] ? "" : `<span class="muted">${n.count - 6} more</span>`}</div>` : ""}</div></div>`;
-}
-function updateVlist(id) {           // search / "Show all" inside the open VLAN box
-  const n = allNets(mapData()).map((x) => x.n).find((x) => x.id === id), card = document.querySelector(`.vc.sel[data-net="${CSS.escape(id)}"]`);
-  if (!n || !card) return;
-  const dl = devList(n), list = card.querySelector(".vlist"); if (!list) return;
-  list.innerHTML = dl.html; list.classList.toggle("exp", dl.expanded);
-  const vf = card.querySelector(".vf"); if (vf) { vf.textContent = vexp[id] ? "Show fewer" : `Show all ${n.count} devices`; vf.parentElement.classList.toggle("hide", !!(vsearch[id] || "").trim()); const more = vf.parentElement.querySelector(".muted"); if (more) more.classList.toggle("hide", !!vexp[id]); }
-  drawLinks();
-}
-function laneCard(g, t, can, behind) {
-  const inOrder = t.position != null, c = tcolor(t);
-  const sel = selected && selected.kind === "tun" && selected.name === t.id ? "sel" : "";
-  const sub = t.active ? `connected · ${bps(t.rx_bps || 0)} ↓ · ${bps(t.tx_bps || 0)} ↑ · policy on`
-    : t.quarantined_for ? `cooling down ${t.quarantined_for}s · ${esc(t.last_reason || "failed")}`
-    : t.standby ? (t.standby_ready ? "standby · connected, takes over at once if the active one fails" : "standby · connecting...")
-    : (t.carries || []).length ? `${tlabel(t)} · carries ${t.carries.length} device${t.carries.length === 1 ? "" : "s"} with its own route` : `${tlabel(t)} · ready to take over`;
-  const num = inOrder ? `<span class="num">#${t.position}</span>` : g.unmanaged ? "" : '<span class="num" title="Not in the fallback order">--</span>';
-  const head = t.active ? `<div class="l1">${num}<b>ACTIVE · ${behind} device${behind === 1 ? "" : "s"} behind it</b></div><div class="mono">${esc(t.name)}</div>`
-    : `<div class="l1">${num}<span class="mono">${esc(t.name)}</span>${t.standby ? ` <span class="pill ${t.standby_ready ? "ok" : "warn"}" style="margin-left:6px">STANDBY</span>` : ""}</div>`;
-  return `<div class="lc ${t.active ? "active" : ""} ${(t.carries || []).length ? "own" : ""} ${sel}" data-g="${esc(g.name)}" data-tun="${esc(t.id)}" ${inOrder ? `data-pos="${t.position}"` : ""}
-      tabindex="0" aria-label="${esc(t.name)}${inOrder ? ", position " + t.position : ", not in the order"}">
-    <span class="dot ${c}"></span>
-    <div class="lb">${head}<div class="sub">${sub}</div></div></div>`;
-}
-const laneOpen = new Set();       // groups whose long fallback order is shown in full
-function laneHtml(g, can, behind) {
-  const parts = [];
-  const long = !g.unmanaged && g.lane.length > 5, open = laneOpen.has(g.name);
-  const shown = long && !open ? g.lane.filter((t) => t.active || t.standby || (t.position != null && t.position <= 3)) : g.lane;      // a long order stays collapsed: the first three, the active one and the standbys
-  shown.forEach((t, i) => {
-    parts.push(laneCard(g, t, can, behind));
-    const nx = shown[i + 1];
-    if (nx) parts.push(`<div class="lgap">${nx.position != null && t.position != null && nx.position === t.position + 1 ? `if #${t.position} fails` : ""}</div>`);
-  });
-  const more = long ? `<div class="lmore" data-lane-toggle="${esc(g.name)}" role="button" tabindex="0">${open ? "<b>Show fewer</b>" : `+ ${g.lane.length - shown.length} more in the fallback order · <b>Show all</b>`}</div>` : "";
-  const empty = g.unmanaged || g.lane.some((t) => t.position != null) ? "" : '<div class="muted" style="padding:10px 4px">No fallback order yet. Press "Set the fallback order" above to build it in Settings.</div>';
-  const pool = "";      // tunnels outside the fallback order are not the Status page's business
-  return `<div class="colm"><div class="band"><div class="bhead">${g.unmanaged ? '<b>VPN CLIENT IN USE</b><div class="muted">UniFi sends these networks through the first routing policy that is switched on.</div>'
-      : `<b>GROUP ${esc(g.name.toUpperCase())} \u00b7 FALLBACK ORDER</b><div class="muted">#1 carries the traffic. If it fails, #2 takes over, then #3.</div>`}</div>
-    <div class="lane" data-g="${esc(g.name)}">${parts.join("") + empty}</div>${more}${pool}</div></div>`;
-}
-const legendHtml = (can) => `<div class="legend"><b>LEGEND</b><div><i style="background:var(--ok)"></i>connected / device active</div><div><i style="background:var(--warn)"></i>↗ own route: normal connection</div><div><i style="background:var(--own)"></i>↗ own route: another VPN client</div><div><i style="background:var(--idle2)"></i>idle / disconnected</div></div>
-  <p class="hint">Click a device to light up its path through the map. Click a VPN client for its details panel.</p>`;
-const ownName = (d) => d.name && d.name !== d.ip ? esc(d.name) : '<span class="muted">unnamed</span>';
-const ownDest = (d) => d.kind === "vpn" ? `<b class="tv">\u2192 ${esc(d.tunnel)}</b>` : '<b class="tn">\u2192 normal connection</b>';
-const NETICO = {      // the Internet nodes: a globe, with a shield when it goes through the VPN, crossed out when no VPN client is on
-  vpn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M3 11h16M11 3c2.6 2.4 3.6 5.2 3.6 8M11 3C8.4 5.4 7.4 8.2 7.4 11s1 5.6 3.6 8"/><path d="M18 13.2l3.4 1.3v2.9c0 2.2-1.5 3.7-3.4 4.4-1.9-.7-3.4-2.2-3.4-4.4v-2.9z" fill="var(--card)"/><path d="M16.4 17.3l1.2 1.2 2.2-2.4"/></svg>',
-  off: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.6 5.2 3.6 8.5M12 3.5C9.4 5.9 8.4 8.7 8.4 12"/><path d="M4 4l16 16"/></svg>',
-  plain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.6 5.2 3.6 8.5s-1 6.1-3.6 8.5c-2.6-2.4-3.6-5.2-3.6-8.5s1-6.1 3.6-8.5z"/></svg>' };
-const VICO = {
-  net: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20M8 9h8M8 12.5h5"/></svg>',
-  dev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="13" rx="2"/><path d="M8 21h8M12 18v3"/></svg>',
-  direct: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h16M13 6l6 6-6 6"/></svg>' };
-function ownCard(m) {
-  const off = m.own_off || [];
-  if (!(m.own || []).length && !off.length) return "";
-  const n = (m.own || []).length;
-  return `<div class="vc ownc"><div class="vh"><span class="dot" style="background:var(--own)"></span><b style="font-size:14px">Devices with their own route · ${n}</b></div>
-    ${(m.own || []).map((d) => `<div class="orow" data-mac="${esc(d.mac)}" data-kind="${d.kind}" ${d.tunnel_id ? `data-tun="${esc(d.tunnel_id)}"` : ""}><div class="o1"><span>${ownName(d)}</span><span>${esc(d.ip || "")}</span></div>
-      <div class="o2" title="${esc(d.kind === "vpn" ? d.tunnel : "normal connection")}">${esc(d.network || "")}${d.network ? " · " : ""}${ownDest(d)}</div>
-      <div class="o3">Applies: policy <b>#${d.position}</b> of ${d.total} · ${esc(d.policy)}</div></div>`).join("")}
-    ${off.length ? `<div class="offh">NOT APPLIED · ${off.length}</div>` + off.map((d) => `<div class="orow off" data-mac="${esc(d.mac)}"><div class="o1"><span>${ownName(d)}</span><span>${esc(d.ip || "")}</span></div>
-      <div class="o2">${esc(d.network || "")}${d.network ? " · " : ""}wanted <b>\u2192 ${d.kind === "vpn" ? esc(d.tunnel) : "normal connection"}</b></div>
-      <div class="o3"><span class="tagw">overridden</span> policy #${d.position} is below <b>#${d.applied.position} ${esc(d.applied.policy)}</b>, which applies, so it goes through ${d.applied.kind === "vpn" ? esc(d.applied.tunnel) : "the normal connection"}</div></div>`).join("") : ""}</div>`;
-}
-const normalNode = (m) => `<div class="inet normal" data-role="inet"><span class="ico">${NETICO.plain}</span><div><b>Internet</b> · normal connection<div>exit <span class="mono">${esc(m.wan_ip || "your WAN address")}</span></div></div></div>`;
 function blockerLines(g, can, tag) {      // your own policies that stop this group's VLANs from using the watchdog's policy, each with a button that asks first
   const r = g.routing || {}, dis = can ? "" : "disabled";
   return (r.blockers || []).map((b) => `<${tag} class="blk" style="color:var(--warn)">⚠ Your routing policy <b>${esc(b.description)}</b> (#${b.position} in UniFi's list) sends ${esc(b.vlans.join(", "))} through ${esc(b.goes_to)} before the watchdog's own policy. <button class="act" data-gblk="blocker-off" data-g="${esc(g.name)}" data-r="${esc(b.id)}" ${dis}>Switch it off…</button></${tag}>`).join("")
@@ -635,142 +541,7 @@ async function blockerAction(group, kind, rid) {       // nothing is sent to Uni
   await act(`groups/${encodeURIComponent(group)}/routing/${kind}`, { route_id: rid, confirmed: true });
   setTimeout(refresh, 2500);
 }
-function groupInfo(g, can) {
-  const st = g.unmanaged ? (g.active ? ["ok", g.healthy ? "CONNECTED" : "CONNECTING"] : ["warn", "NO VPN CLIENT ON"]) : g.exhausted ? ["bad", "NO WORKING TUNNEL"] : g.paused ? ["info", "PAUSED"] : !g.has_order ? ["warn", "NEEDS A FALLBACK ORDER"] : g.healthy ? ["ok", "HEALTHY"] : ["warn", "DEGRADED"];
-  const ex = g.exit || {}, act = g.lane.find((t) => t.active);
-  const behind = g.networks.reduce((a, n) => a + n.count - n.bypass_count, 0);
-  const probe = ex.ip && ex.age != null ? ` · exit-IP test passed ${ex.age}s ago` : "";
-  const warm = g.keep_ready > 1 ? ` · standbys: ${(g.warm || []).length ? g.warm.map((w) => esc(w.name) + (w.connected ? " ✓" : " …")).join(", ") : "none yet"}` : "";
-  const note = act ? `Active: <b class="mono" style="color:var(--ink);font-weight:500">${esc(act.name)}</b>${act.position ? " · #" + act.position : g.unmanaged ? "" : " · not in the order"}${probe}${warm}${g.decision && g.decision !== "healthy" ? " · " + esc(g.decision) : ""}` : esc(g.decision || "no VPN client is switched on");
-  const conflict = (g.conflict ? `<br><span style="color:var(--warn)">⚠ ${esc(g.conflict)}.</span>` : "") + (g.gaps || []).map((x) => `<br><span style="color:var(--warn)">⚠ ${esc(x)}.</span>`).join("") + blockerLines(g, can, "div");
-  const exline = ex.ip ? `exit <span class="mono">${esc(ex.ip)}</span>${ex.age != null ? `<br>exit-IP test OK ${ex.age}s ago` : ""}` : ex.server ? `VPN server <span class="mono">${esc(ex.server)}</span>` : "";
-  const inet = act ? `<div class="inet" data-role="inet"><span class="ico">${NETICO.vpn}</span><div><b>Internet</b><div>${exline}</div></div></div>`
-    : `<div class="inet bad" data-role="inet"><span class="ico">${NETICO.off}</span><div><b>Internet</b><div>no VPN client is switched on</div></div></div>`;
-  const r = g.rotation;
-  const rotRow = !r ? "" : `<div class="gr"><span class="pill rot">ROTATION</span>
-      <span class="muted grow">${!r.enabled ? "Off. Turn it on in Settings > VPN groups." : r.paused ? `${esc(r.summary)} · stopped` : `${esc(r.summary)} · next in <b>${r.next_in == null ? "..." : esc(fmtIn(r.next_in))}</b>${r.next_to ? ` → ${esc(r.next_to)}` : ""}`}${r.last_ts ? ` · last rotated ${esc(fmtWhen(r.last_ts))}` : ""}</span>
-      ${r.enabled ? `<button class="act" data-gact="rotate" data-g="${esc(g.name)}" ${can ? "" : "disabled"}>Rotate now</button><button class="act" data-gact="${r.paused ? "rotation-resume" : "rotation-pause"}" data-g="${esc(g.name)}" ${can ? "" : "disabled"}>${r.paused ? "Start rotation" : "Stop rotation"}</button>` : ""}</div>`;
-  const ctl = g.unmanaged ? "" : !g.has_order ? `<button class="act primary" data-goorder="${esc(g.name)}">Set the fallback order</button>` : `<button class="act" data-gact="${g.paused ? "resume" : "pause"}" data-g="${esc(g.name)}" ${can ? "" : "disabled"}>${g.paused ? "Start automatic failover" : "Stop automatic failover"}</button>`;
-  return { st, act, behind, note, conflict, exline, inet, r, rotRow, ctl };
-}
-function groupBlock(g, can, left, showNormal, m) {
-  const { st, act, behind, note, conflict, inet, r, rotRow, ctl } = groupInfo(g, can);
-  return `<section class="gblock" data-g="${esc(g.name)}"><div class="gstrip ${r ? "two" : ""}"><div class="gr"><b class="gname">${esc(g.name)}</b><span class="pill ${st[0]}">${st[1]}</span>
-      <span class="muted grow">${note}${conflict}</span>
-      ${g.unmanaged ? "" : !g.has_order ? `<button class="act primary" data-goorder="${esc(g.name)}">Set the fallback order</button>` : `<button class="act" data-gact="${g.paused ? "resume" : "pause"}" data-g="${esc(g.name)}" ${can ? "" : "disabled"}>${g.paused ? "Start automatic failover" : "Stop automatic failover"}</button>`}</div>${rotRow}</div>
-    <div class="gcols"><div class="colv"><div class="colh">VLANs · ${left.count}</div>${left.html}${ownCard(m)}</div>${laneHtml(g, can, behind)}
-    <div class="colr"><div class="colh">Internet via the VPN</div>${inet}${showNormal ? normalNode(m) : ""}</div>${showNormal ? '<div class="dlabel">straight to the internet, no VPN</div>' : ""}</div></section>`;
-}
-function plainBlock(m, can, left) {      // the picked VLAN has no VPN: straight to the internet
-  return `<section class="gblock" data-nogroup="1"><div class="gcols"><div class="colv"><div class="colh">VLANs · ${left.count}</div>${left.html}${ownCard(m)}</div>
-    <div class="colm"></div><div class="colr">${normalNode(m)}</div><div class="dlabel">straight to the internet, no VPN</div></div></section>`;
-}
-
 /* ============ graphic map (wide screens): VLAN icons on the left, the VPN clients as a rack inside dotted rings, an exit pill, the group's status in a grey column on the right */
-const graphOn = () => window.innerWidth >= 1500;
-let graphWas = graphOn();
-const GICO = {
-  vpn: NETICO.vpn, off: NETICO.off, plain: NETICO.plain,
-  sync: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 9a8 8 0 0 0-14-2M4 4v4h4"/><path d="M4 15a8 8 0 0 0 14 2M20 20v-4h-4"/></svg>' };
-function gxUnit(g, t) {
-  const inOrder = t.position != null, sel = selected && selected.kind === "tun" && selected.name === t.id ? "sel" : "";
-  const tag = t.active ? "ACTIVE" : t.standby ? "STANDBY" : inOrder ? "READY" : "NOT IN THE ORDER";
-  const sub = t.active ? `${bps(t.rx_bps || 0)} ↓ · ${bps(t.tx_bps || 0)} ↑` : t.quarantined_for ? `cooling down ${t.quarantined_for}s` : t.standby ? (t.standby_ready ? "connected, takes over at once" : "connecting...") : (t.carries || []).length ? `${tlabel(t)} · carries ${t.carries.length} own-route device${t.carries.length === 1 ? "" : "s"}` : tlabel(t);
-  const led1 = t.active ? "on" : t.standby ? (t.standby_ready ? "sb" : "wait") : "";
-  return `<div class="lc gxu ${t.active ? "active" : ""} ${(t.carries || []).length ? "own" : ""} ${sel}" data-g="${esc(g.name)}" data-tun="${esc(t.id)}" ${inOrder ? `data-pos="${t.position}"` : ""} tabindex="0" title="${esc(t.name)}" aria-label="${esc(t.name)}${inOrder ? ", position " + t.position : ", not in the order"}">
-    <div class="gxu-top"><span>${inOrder ? "#" + t.position + " · " : ""}${tag}</span><span class="leds"><i class="led ${led1}"></i><i class="led ${t.enabled ? "on2" : ""}"></i></span></div>
-    <div class="gxu-name mono">${esc(phShort(t.name))}</div><div class="gxu-sub">${esc(sub)}</div></div>`;
-}
-function gxHub(g, can) {
-  const long = !g.unmanaged && g.lane.length > 5, open = laneOpen.has(g.name);
-  const shown = long && !open ? g.lane.filter((t) => t.active || t.standby || (t.position != null && t.position <= 3)) : g.lane;
-  const more = long ? `<div class="gx-more" data-lane-toggle="${esc(g.name)}" role="button" tabindex="0">${open ? "<b>Show fewer</b>" : `fallback order · +${g.lane.length - shown.length} more · <b>Show all</b>`}</div>` : `<div class="gx-more muted">fallback order</div>`;
-  const pool = "";
-  const empty = g.unmanaged || g.lane.some((t) => t.position != null) ? "" : '<div class="muted" style="padding:10px 4px;text-align:center">No fallback order yet.</div>';
-  return `<div class="gx-hubcol"><div class="gx-cap">${g.unmanaged ? "VPN CLIENT IN USE" : "GROUP " + esc(g.name.toUpperCase()) + " · FALLBACK ORDER"}</div>
-    <div class="gx-hub"><i class="orb" style="left:50%;top:0"></i><i class="orb" style="left:0;top:50%"></i><i class="orb" style="left:100%;top:50%"></i><i class="orb" style="left:18%;top:90%"></i><i class="orb" style="left:82%;top:90%"></i>
-      <div class="gx-rack lane" data-g="${esc(g.name)}">${shown.map((t) => gxUnit(g, t)).join("") + empty}</div></div>
-    <div class="gx-hubfoot"><b>VPN clients</b>${more}${pool}</div></div>`;
-}
-function gxExit(g, act, m) {
-  const ex = g.exit || {};
-  const ip = ex.ip || ex.server || "";
-  const sub = ip ? (ex.ip ? (ex.age != null ? `exit-IP test OK ${ex.age}s ago` : "exit address") : "VPN server address") : "";
-  return `<div class="gx-exitcol"><div class="gx-cap">EXIT</div><div class="gx-exit ${act ? "" : "bad"}"><div class="inet" data-role="inet"><span class="xpill">${act ? "Exit IP" : "No VPN"}</span><div class="xip mono">${esc(ip || (act ? "..." : "no client on"))}</div><div class="xsub">${esc(sub)}</div></div><i class="xdash"></i>
-    <div class="xglobe"><span class="gico">${act ? GICO.vpn : GICO.off}</span><b>Internet</b><small>${act ? "through the VPN" : "blocked"}</small></div></div></div>`;
-}
-function gxDirect(m, plainSel) {
-  const nd = (m.direct || []).length, own = (m.own || []).filter((x) => x.kind === "normal").length;
-  return `<div class="gx-direct ${plainSel || own ? "on" : ""} ${plainSel ? "plain" : ""}"><div class="gx-cap amber">STRAIGHT TO THE INTERNET · NO VPN${plainSel ? "" : ` <span class="gx-capn">${nd} VLAN${nd === 1 ? "" : "s"}${own ? ` · ${own} device${own === 1 ? "" : "s"} with their own route` : ""}</span>`}</div><div class="gx-drow">
-    <div></div><i class="xdash"></i><div class="gx-dpill"><span class="xpill amb">Direct</span><div class="xip mono">${esc(m.wan_ip || "your WAN address")}</div></div><i class="xdash"></i><div class="xglobe"><span class="gico amb">${GICO.plain}</span><b>Internet</b><small>normal connection</small></div></div></div>`;
-}
-function gxRot(g, can) {
-  const r = g.rotation; if (!r) return "";
-  const dis = can ? "" : "disabled", st = !r.enabled ? "OFF" : r.paused ? "STOPPED" : "ON";
-  const kv = (k, v) => `<div class="kv2"><span>${k}</span><b>${v}</b></div>`;
-  if (!r.enabled) return `<div class="gx-rot"><div class="gx-rothd"><span class="pill rot">ROTATION</span><span class="gx-rotst off">${st}</span></div><div class="muted" style="font-size:12px;line-height:18px">Turn it on in Settings › VPN groups.</div></div>`;
-  return `<div class="gx-rot"><div class="gx-rothd"><span class="pill rot">ROTATION</span><span class="gx-rotst ${r.paused ? "off" : "on"}">${st}</span></div>
-    <div class="gx-rotkv">${kv("Schedule", esc(r.summary))}${r.paused ? "" : kv("Next in", r.next_in == null ? "..." : esc(fmtIn(r.next_in)))}${!r.paused && r.next_to ? kv("Moves to", esc(r.next_to)) : ""}${r.last_ts ? kv("Last rotated", esc(fmtWhen(r.last_ts))) : ""}</div>
-    <div class="gx-rotbtn"><button class="act" data-gact="rotate" data-g="${esc(g.name)}" ${dis}>Rotate now</button><button class="act" data-gact="${r.paused ? "rotation-resume" : "rotation-pause"}" data-g="${esc(g.name)}" ${dis}>${r.paused ? "Start rotation" : "Stop rotation"}</button></div></div>`;
-}
-function gxSide(g, can, m) {
-  const info = g ? groupInfo(g, can) : null;
-  const lg = legendHtml(can && m.groups.some((x) => !x.unmanaged));
-  if (!info) return `<aside class="gx-side"><div class="gr"><b class="gname">No VPN</b><span class="pill info">DIRECT</span></div><div class="muted" style="font-size:13px">This VLAN is not in a VPN group. Its traffic goes straight to the internet.</div><div class="gx-lg">${lg}</div></aside>`;
-  return `<aside class="gx-side"><div class="gr"><b class="gname">${esc(g.name)}</b><span class="pill ${info.st[0]}">${info.st[1]}</span></div>
-    <div class="muted gx-note">${info.note}${info.conflict}</div>${info.ctl}${gxRot(g, can)}<div class="gx-lg">${lg}</div></aside>`;
-}
-const gxSelDev = () => (selected && selected.kind === "dev") ? mapData().groups.flatMap((q) => q.networks.concat(q.device_net ? [q.device_net] : [])).concat(mapData().direct).flatMap((n) => n.devices).find((d) => d.mac === selected.mac) : null;
-function graphBlock(cur, left, m, can) {
-  const g = cur && cur.g, dev = gxSelDev(), byp = dev && dev.bypass;
-  const cg = byp && byp.kind !== "vpn" ? null : g;          // a device whose own route goes to the normal connection does not use the group's exit: show only that path
-  const act = cg ? cg.lane.find((t) => t.active) : null;
-  return `<section class="gx ${byp && byp.kind === "vpn" ? "ownvpn" : ""}" data-g="${g ? esc(g.name) : ""}"><div class="gx-main"><div class="gx-left"><div class="colh">VLANs · ${left.count}</div>${left.html}${ownCard(m)}</div>
-    <div class="gx-center">${cg ? `<div class="gx-top">${gxHub(cg, can)}${gxExit(cg, act, m)}</div>` : ""}${cg ? "" : gxDirect(m, true)}</div></div>${gxSide(g, can, m)}</section>`;
-}
-function drawGraph() {
-  const svg = $("#links"), root = $("#map"), gx = root && root.querySelector(".gx");
-  if (!svg || !root) return;
-  if (!gx) { svg.innerHTML = ""; return; }
-  const cyOf = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
-  const act = gx.querySelector(".lc.active"), ex = gx.querySelector(".gx-exit"), pill = gx.querySelector(".gx-exit .xpill");
-  if (ex) ex.style.marginTop = "";
-  if (ex && act && pill) ex.style.marginTop = Math.max(0, Math.round(cyOf(act) - pill.getBoundingClientRect().height / 2 - pill.getBoundingClientRect().top)) + "px";
-  const dpill = gx.querySelector(".gx-dpill .xpill");
-  const own = gxSelDev(), devRow = own ? gx.querySelector(`.gx-left .vcard .dev[data-mac="${CSS.escape(own.mac)}"]`) : null;
-  const skipAct = !!(own && own.bypass && own.bypass.kind === "vpn");
-  const dbox = gx.querySelector(".gx-direct.plain"), selv = devRow || gx.querySelector(".gx-left .vc.sel.direct .vh");
-  if (dbox) dbox.style.marginTop = "";
-  if (dbox && dpill && selv) { const d = (selv.getBoundingClientRect().top + selv.getBoundingClientRect().height / 2) - (dpill.getBoundingClientRect().top + dpill.getBoundingClientRect().height / 2); dbox.style.marginTop = Math.max(0, Math.round(d)) + "px"; }
-  const alignGlobe = (pl, gl) => { if (!pl || !gl) return; const xg = gl.closest(".xglobe"); xg.style.marginTop = ""; const d = (pl.getBoundingClientRect().top + pl.getBoundingClientRect().height / 2) - (gl.getBoundingClientRect().top + gl.getBoundingClientRect().height / 2); xg.style.marginTop = Math.round(d) + "px"; };
-  alignGlobe(pill, gx.querySelector(".gx-exit .gico")); alignGlobe(dpill, gx.querySelector(".gx-direct .gico"));
-  const rr = root.getBoundingClientRect();
-  svg.setAttribute("width", Math.round(rr.width)); svg.setAttribute("height", Math.round(rr.height));
-  const R = (el) => { const r = el.getBoundingClientRect(); return { l: r.left - rr.left, r: r.right - rr.left, t: r.top - rr.top, b: r.bottom - rr.top, cy: (r.top + r.bottom) / 2 - rr.top }; };
-  const segs = [], left = R(gx.querySelector(".gx-left")), x0 = left.r + 2;
-  const grp = gx.dataset.g;
-  [...gx.querySelectorAll(".gx-left .vc")].forEach((vc) => {
-    const isSel = vc.classList.contains("sel"), direct = vc.classList.contains("direct"), vh = vc.querySelector(".vh"); if (!vh) return;
-    let y = R(vh).cy, hot = false, sx = x0;
-    if (isSel && selected && selected.kind === "dev") { const row = vc.querySelector(`.dev[data-mac="${CSS.escape(selected.mac)}"]`); if (row) { y = R(row).cy; hot = true; sx = R(vc.querySelector(".vcard") || vc).r + 2; } }
-    if (isSel && !act && dpill && own && own.bypass && own.bypass.kind !== "vpn" && devRow) { const d = R(dpill); segs.push({ d: `M ${R(vc.querySelector(".vcard")).r + 2} ${R(devRow).cy} H ${x0 + 12} V ${d.cy} H ${d.l - 4}`, cls: "lk amber live hot", head: "amb" }); return; }
-    if (direct && isSel && dpill) { const d = R(dpill); segs.push({ d: `M ${sx} ${y} H ${x0 + 12} V ${d.cy} H ${d.l - 4}`, cls: "lk amber live" + (hot ? " hot" : ""), head: "amb" }); return; }
-    if (!direct && act && !skipAct && vc.dataset.grp === grp) {
-      const a = R(act), ax = a.l - 2;
-      segs.push({ d: `M ${sx} ${y} C ${sx + 70} ${y}, ${ax - 70} ${a.cy}, ${ax} ${a.cy}`, cls: isSel ? "lk on live" + (hot ? " hot" : "") : "lk idle dim", head: isSel ? "on" : "" });
-    }
-  });
-  if (act && pill && !skipAct) { const a = R(act), p = R(pill); segs.push({ d: `M ${a.r} ${a.cy} H ${p.l - 3}`, cls: "lk on live", head: "on" }); }
-  const eg = gx.querySelector(".gx-exit .gico"); if (pill && eg) { const p = R(pill), e = R(eg); segs.push({ d: `M ${p.r + 2} ${p.cy} H ${e.l - 4}`, cls: "lk on live", head: "on" }); }
-  const dg = gx.querySelector(".gx-direct .gico"); if (dpill && dg) { const p = R(dpill), e = R(dg); segs.push({ d: `M ${p.r + 2} ${p.cy} H ${e.l - 4}`, cls: "lk amber live", head: "amb" }); }
-  if (own && own.bypass && own.bypass.kind === "vpn") {
-    const orow = devRow || gx.querySelector(`.ownc .orow[data-mac="${CSS.escape(own.mac)}"]`), lc = gx.querySelector(`.lc[data-tun="${CSS.escape(own.bypass.tunnel_id || "")}"]`);
-    if (orow && lc) { const o = R(orow), L = R(lc), sx = devRow ? R(devRow.closest(".vcard") || devRow).r + 2 : o.r; segs.push({ d: `M ${sx} ${o.cy} H ${x0 + 12} V ${L.cy} H ${L.l - 3}`, cls: "lk own live hot", head: "own" }); }
-  }
-  const mk = (id, v) => `<marker id="ah-${id}" orient="auto" markerWidth="4" markerHeight="4" refX="3" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" style="fill:var(${v});stroke:none"/></marker>`;
-  svg.innerHTML = `<defs>${mk("on", "--g1")}${mk("amb", "--amb1")}${mk("own", "--g2")}</defs>` + segs.map((q) => `<path class="${q.cls}" d="${q.d}" ${q.head ? `marker-end="url(#ah-${q.head})"` : ""}/>`).join("");
-}
-window.addEventListener("resize", () => { const now = graphOn(); if (now !== graphWas) { graphWas = now; if (status) renderMap(status); } });
 /* ------------------------------------------------------------------ Status: the overview */
 let ovPick = null, detailsOpen = false;
 try { detailsOpen = localStorage.getItem("wd_details") === "1"; } catch (e) {}
@@ -824,6 +595,33 @@ function ovCard(d, g, phoneMode) {
     <div class="ov-exit"><small>${live.stopped || !g.active ? "Last exit" : "Goes out through"}</small><span class="ov-name">${esc(g.active || "No VPN switched on")}</span>${g.exit && g.exit.server && !String(g.active || "").includes(g.exit.server) ? `<span class="ov-server">${esc(g.exit.server)}</span>` : ""}</div>
     <div class="ov-used">Used by <b>${used}</b></div><div class="ov-facts">${facts}</div><div class="ov-sent">${sent}</div><div class="ov-acts">${pauseBtn}${sw}</div></div>`;
 }
+const ovOpen = new Set();              // groups whose whole order is shown
+function ovRow(num, name, k, label, note, traffic, strong) {
+  return `<div class="ov-trow ${strong ? "s-on" : ""}"><span class="ov-tnum">${esc(num)}</span><span class="ov-tname">${esc(name)}</span><span class="ov-tstate"><span class="pill ${k === "idle" ? "ov-pillidle" : k}">${esc(label)}</span></span><span class="ov-tnote">${esc(note)}</span><span class="ov-tnet">${esc(traffic || "")}</span></div>`;
+}
+function ovDetails(d, phoneMode) {
+  const attr = (a, g) => phoneMode ? `data-ph="ov${a}" data-g="${esc(g || "")}"` : `data-ov="${a}" data-g="${esc(g || "")}"`;
+  const gs = ovGroups(d), listed = new Set();
+  const blocks = gs.map((g) => {
+    const live = ovLive(d, g), lane = g.lane || [], ai = lane.findIndex((t) => t.active), nx = ovNext(g);
+    lane.forEach((t) => listed.add(t.name));
+    const keep = new Set([0, 1, 2, ai, ai + 1]);
+    const rows = lane.map((t, i) => ({ t, i })).filter((x) => ovOpen.has(g.name) || keep.has(x.i)).map(({ t, i }) => {
+      let k = "idle", label = "Off", note = t.last_reason ? "Last problem: " + t.last_reason : (t.name === nx ? "Next in line" : "");
+      if (t.active) { k = "ok"; label = "In use"; note = live.last_probe_age != null ? `Tested ${live.last_probe_age} s ago` : "Carries the traffic"; }
+      else if (t.quarantined_for > 0) { k = "bad"; label = "Failed"; note = `${t.last_reason || "It did not work"}. Not tried again for ${Math.max(1, Math.round(t.quarantined_for / 60))} min`; }
+      else if (t.standby) { label = "Standby"; note = "Switched on, ready to take over"; }
+      else if (t.enabled) { label = "On"; }
+      return ovRow(i + 1, t.name, k, label, note, t.enabled ? rate((t.rx_bps || 0) + (t.tx_bps || 0)) : "", t.active);
+    }).join("");
+    const hidden = lane.length - lane.filter((_, i) => keep.has(i)).length;
+    const more = hidden > 0 ? `<div class="ov-tmore"><button class="ov-link" ${attr("more", g.name)}>${ovOpen.has(g.name) ? "Show fewer" : `Show ${hidden} more`}</button></div>` : "";
+    return `<div class="ov-list"><div class="ov-lhead"><b>${esc(g.name)}</b><span>tried from the top when the one in use fails</span><span class="grow"></span><button class="ov-link" ${attr("order", g.name)}>Change the order</button></div>${rows || '<div class="ov-tmore">No fallback order yet.</div>'}${more}</div>`;
+  }).join("");
+  const others = Object.entries(d.tunnels || {}).filter(([name]) => !listed.has(name));
+  const rest = others.length ? `<div class="ov-list"><div class="ov-lhead"><b>Not in any group</b><span>the watchdog never switches these on</span></div>${others.map(([name, t]) => ovRow("-", name, "idle", t.enabled ? "On" : "Off", "", "", false)).join("")}</div>` : "";
+  return blocks + rest;
+}
 function ovBar(label, now, max, unit = "") { const pct = Math.min(100, Math.round(100 * now / max)), k = pct >= 100 ? "bad" : pct >= 67 ? "warn" : ""; return `<div class="ov-limit"><div class="ov-lt"><span>${esc(label)}</span><b>${now} of ${max}${unit}</b></div><div class="ov-bar"><i class="${k ? "t-" + k : ""}" style="width:${pct}%"></i></div></div>`; }
 function ovHtml(d, phoneMode) {
   const gs = ovGroups(d);
@@ -862,207 +660,21 @@ function renderOverview(d) {
   const ts = Object.values(d.tunnels || {}), on = ts.filter((t) => t.enabled).length;
   $("#ovcount").textContent = `${ts.length} VPN client${ts.length === 1 ? "" : "s"} in UniFi, ${on} on now`;
   $("#detailsBox").classList.toggle("hide", !detailsOpen);
+  $("#detailsBox").innerHTML = detailsOpen ? ovDetails(d) : "";
   $("#ovtoggle").textContent = detailsOpen ? "Hide the details" : "Show every VPN client and the fallback order";
   $("#ovtoggle").setAttribute("aria-expanded", String(detailsOpen));
 }
-$("#ovtoggle").onclick = () => { detailsOpen = !detailsOpen; try { localStorage.setItem("wd_details", detailsOpen ? "1" : "0"); } catch (e) {} renderOverview(status); if (detailsOpen && status) renderMap(status); };
-$("#overview").addEventListener("click", (e) => {
+$("#ovtoggle").onclick = () => { detailsOpen = !detailsOpen; try { localStorage.setItem("wd_details", detailsOpen ? "1" : "0"); } catch (e) {} renderOverview(status); };
+$("#tab-status").addEventListener("click", (e) => {
   const b = e.target.closest("[data-ov]"); if (!b || b.disabled) return;
   const a = b.dataset.ov, g = b.dataset.g, enc = encodeURIComponent;
   if (a === "pause" || a === "resume") return act(`groups/${enc(g)}/${a}`);
   if (a === "pick") { ovPick = ovPick === g ? null : g; return renderOverview(status); }
   if (a === "events") return document.querySelector("nav button[data-tab=events]").click();
+  if (a === "more") { if (ovOpen.has(g)) ovOpen.delete(g); else ovOpen.add(g); return renderOverview(status); }
+  if (a === "order") { sset = "groups"; return document.querySelector("nav button[data-tab=settings]").click(); }
   if (a === "switchdo") { const name = b.parentElement.querySelector("select").value; if (confirm(`Move ${g} to ${name} now?\n\nIt is connected and tested first; the current one is switched off afterwards.`)) { ovPick = null; act(`groups/${enc(g)}/switch`, { tunnel: name }); } }
 });
-
-function renderMap(d) {
-  const m = d.map || { groups: [], direct: [] }, can = !!d.can_control;
-  const all = allNets(m), shownAll = all.filter((x) => netMatches(x.n));
-  let cur = null;
-  if (selected && selected.kind === "dev") cur = all.find((x) => String(x.n.id).startsWith("grp-dev:") && x.n.devices.some((dv) => dv.mac === selected.mac)) || all.find((x) => x.n.devices.some((dv) => dv.mac === selected.mac)) || null;       // a selected device picks its VLAN
-  if (!cur) cur = shownAll.find((x) => x.n.id === selNet) || shownAll[0] || null;
-  if (cur) { selNet = cur.n.id; try { localStorage.setItem("wd_net", selNet); } catch (e) {} }
-  const listed = graphOn() && cur ? [...shownAll.filter((x) => x.n.id === cur.n.id), ...shownAll.filter((x) => x.n.id !== cur.n.id)] : shownAll;          // graphic map: the picked VLAN moves to the top of the column
-  const left = { html: listed.map((x) => netBox(x.n, x.g, cur && x.n.id === cur.n.id)).join("") || (all.length ? '<div class="muted">No VLAN or device matches.</div>' : ""), count: all.length };
-  let html = "";
-  if (graphOn() && (cur || (m.own || []).length || (m.own_off || []).length)) html = graphBlock(cur || { g: null }, left, m, can);
-  else if (cur && cur.g) html = groupBlock(cur.g, can, left, (m.own || []).some((x) => x.kind === "normal"), m);
-  else if (cur) html = plainBlock(m, can, left);
-  else if ((m.own || []).length || (m.own_off || []).length) html = plainBlock(m, can, left);
-  if (html && !graphOn()) {
-    const lg = legendHtml(can && m.groups.some((g) => !g.unmanaged));
-    html = html.replace(/<\/section>\s*$/, `<div class="glegend">${lg}</div></section>`) + `<div class="mapfoot"><div>${lg}</div></div>`;          // wide screens show the first copy inside the grey column, narrower ones the second below the map
-  }
-  if (!html) html = d.loading || !d.last_tick ? '<div class="loading"><span class="spin big"></span><div>Loading from UniFi...</div></div>'
-    : '<div class="card muted">UniFi reported no networks to show.</div>';
-  $("#map").innerHTML = '<svg id="links"></svg>' + html;
-  $("#vfilterBox").classList.toggle("hide", all.length <= NETCAP);
-  renderDrawer(); requestAnimationFrame(drawLinks);
-}
-
-/* connectors between the cards, measured from the real layout so they follow the window */
-function drawLinks() {
-  if (graphOn()) { drawGraph(); return; }
-  const svg = $("#links"), root = $("#map");
-  if (!svg || !root) return;
-  const narrow = window.innerWidth < 1000;
-  document.querySelectorAll("#map .gblock").forEach((blk) => {
-    const cy = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
-    const lane = blk.querySelector(".lane"), act = blk.querySelector(".lc.active") || blk.querySelector(".lane .lc"), vcs = [...blk.querySelectorAll(".colv > .vc.sel:not(.direct):not(.ownc)")];
-    const hd = blk.querySelector(".colr > .colh"), inet = blk.querySelector(".colr > .inet:not(.normal)"), box = blk.querySelector(".dsum"), nn = blk.querySelector(".inet.normal");
-    const lbl = blk.querySelector(".dlabel"), panel = blk.querySelector(".band"), cols = blk.querySelector(".gcols");
-    if (lane) lane.style.marginTop = ""; if (hd) hd.style.marginTop = ""; if (box) box.style.marginTop = ""; if (nn) nn.style.marginTop = "";
-    if (narrow) return;
-    if (lane && act && vcs.length) {          // the active tunnel sits level with the middle of the VLAN connectors
-      const mid = (cy(vcs[0].querySelector(".vh")) + cy(vcs[vcs.length - 1].querySelector(".vh"))) / 2;
-      lane.style.marginTop = Math.max(24, 24 + mid - cy(act)) + "px";
-    }
-    if (hd && inet && act) {                  // the Internet node is level with the active tunnel; its heading rides along
-      const want = cy(act) - inet.getBoundingClientRect().height / 2, have = inet.getBoundingClientRect().top;
-      hd.style.marginTop = Math.max(0, Math.round(want - have)) + "px";
-    }
-    const own = blk.querySelector(".ownc"), dcards = [...blk.querySelectorAll(".colv > .vc.direct.sel")], low = own || box || dcards[0];
-    if (own) own.style.marginTop = "";
-    if (low && vcs.length && !own) low.style.marginTop = "32px";
-    if ((box || dcards.length || own) && nn && cols) {      // the straight-to-internet path runs under the fallback panel
-      const pb = panel ? panel.getBoundingClientRect().bottom : 0, bb = box ? box.getBoundingClientRect().bottom - 20 : 0;
-      const nnc = cy(nn), want = Math.max(bb, pb + 22, nnc);
-      if (box && want > bb) box.style.marginTop = (own ? 0 : vcs.length ? 32 : 0) + Math.round(want - bb) + "px";
-      if (want > nnc) nn.style.marginTop = (24 + Math.round(want - nnc)) + "px";
-      if (lbl) { const cr = cols.getBoundingClientRect(), pr = (panel || blk.querySelector(".colm")).getBoundingClientRect(); lbl.style.left = Math.round(pr.left + pr.width / 2 - 150 - cr.left) + "px"; lbl.style.top = Math.round(cy(nn) + 16 - cr.top) + "px"; }
-    }
-  });
-  const rr = root.getBoundingClientRect();
-  svg.setAttribute("width", Math.round(rr.width)); svg.setAttribute("height", Math.round(rr.height));
-  if (narrow) { svg.innerHTML = ""; return; }
-  const R = (el) => { const r = el.getBoundingClientRect(); return { l: r.left - rr.left, r: r.right - rr.left, t: r.top - rr.top, b: r.bottom - rr.top, cx: (r.left + r.right) / 2 - rr.left, cy: (r.top + r.bottom) / 2 - rr.top }; };
-  const segs = [];
-  const gutter = (cys, x, ty, cls) => {      // the shared vertical: one line from the farthest VLAN on each side, flowing toward the target
-    const up = Math.min(...cys), dn = Math.max(...cys);
-    if (up < ty - 1) segs.push({ d: `M ${x} ${up} V ${ty}`, cls });
-    if (dn > ty + 1) segs.push({ d: `M ${x} ${dn} V ${ty}`, cls });
-  };
-  const hotNet = selected && selected.kind === "dev" ? (mapData().groups.flatMap((g) => g.networks).find((n) => n.devices.some((x) => x.mac === selected.mac)) || {}).id : null;
-  document.querySelectorAll("#map .gblock").forEach((blk) => {
-    const inet = blk.querySelector(".colr > .inet:not(.normal)"), nn = blk.querySelector(".inet.normal"), box = blk.querySelector(".dsum");
-    const dcards = [...blk.querySelectorAll(".colv > .vc.direct.sel")], own = blk.querySelector(".ownc");
-    let slot = null, lim = 0;                 // x of the next free vertical in the gutter between the left column and the panel
-    const next = () => { const x = slot; slot = Math.min(slot + 8, lim); return x; };
-    if (own) {                                // devices with their own route: one line each, from the card to where the device goes
-      const o = R(own), by = {}; slot = o.r + 46; lim = o.r + 74; let amberX = null;
-      const hotMacs = new Set(selected && selected.kind === "dev" ? [selected.mac] : []);          // a line is drawn only for the device you clicked
-      [...own.querySelectorAll(".orow:not(.off)")].forEach((row) => {
-        row.classList.toggle("quiet", !hotMacs.has(row.dataset.mac));          // a line is drawn only for the device (or VLAN) you picked
-        if (!hotMacs.has(row.dataset.mac)) return;
-        const a = R(row);
-        if (row.dataset.kind === "vpn") {
-          const lc = blk.querySelector(`.lane .lc[data-tun="${CSS.escape(row.dataset.tun)}"]`);
-          if (!lc) return;
-          const L = R(lc), x = by[row.dataset.tun] ?? (by[row.dataset.tun] = next());
-          segs.push({ d: `M ${o.r} ${a.cy} H ${x} V ${L.cy} H ${L.l - 3}`, cls: "lk own live", head: "own" });
-        } else if (nn) {
-          const b = R(nn); if (amberX == null) amberX = next();
-          segs.push({ d: `M ${o.r} ${a.cy} H ${amberX} V ${b.cy}`, cls: "lk amber live" });
-          segs.push({ d: `M ${amberX} ${b.cy} h 0.1`, cls: "lk jn" });
-          if (!box && !dcards.length) segs.push({ d: `M ${amberX} ${b.cy} H ${b.l - 3}`, cls: "lk amber live", head: "amb" });
-        }
-      });
-    }
-    if (box && nn) { const a = R(box), b = R(nn); segs.push({ d: `M ${a.r} ${b.cy} H ${b.l - 3}`, cls: "lk idle live", head: "off" }); }
-    else if (dcards.length && nn) {           // every listed VLAN gets its own line into the Internet node
-      const b = R(nn), right = Math.max(...dcards.map((v) => R(v).r)), bx = slot != null ? slot : right + 46;
-      const cys = dcards.map((v) => R(v.querySelector(".vh")).cy);
-      dcards.forEach((v, i) => segs.push({ d: `M ${R(v).r} ${cys[i]} H ${bx}`, cls: "lk idle live" }));
-      gutter(cys, bx, b.cy, "lk idle live");
-      segs.push({ d: `M ${bx} ${b.cy} H ${b.l - 3}`, cls: "lk idle live", head: "off" });
-    }
-    const act = blk.querySelector(".lc.active"), vcs = [...blk.querySelectorAll(".colv > .vc.sel:not(.direct):not(.ownc)")];
-    if (act && inet && vcs.length) {
-      const a = R(act), e = R(inet), right = Math.max(...vcs.map((v) => R(v).r)), bx = right + 36;
-      const cys = vcs.map((v) => R(v.querySelector(".vh")).cy);
-      vcs.forEach((v, i) => segs.push({ d: `M ${R(v).r} ${cys[i]} H ${bx}`, cls: "lk on live" }));
-      gutter(cys, bx, a.cy, "lk on live");
-      vcs.forEach((v, i) => { if (hotNet === v.dataset.net) segs.push({ d: `M ${R(v).r} ${cys[i]} H ${bx} V ${a.cy}`, cls: "lk on hot" }); });
-      segs.push({ d: `M ${bx} ${a.cy} H ${a.l - 3}`, cls: "lk on live", head: "on" });
-      const mx = a.r + (e.l - a.r) / 2;
-      segs.push({ d: Math.abs(a.cy - e.cy) < 2 ? `M ${a.r} ${a.cy} H ${e.l - 3}` : `M ${a.r} ${a.cy} H ${mx} V ${e.cy} H ${e.l - 3}`, cls: "lk on live", head: "on" });
-    }
-    const cards = [...blk.querySelectorAll(".lane .lc[data-pos]")];
-    for (let i = 0; i + 1 < cards.length; i++) { const a = R(cards[i]), b = R(cards[i + 1]); segs.push({ d: `M ${a.cx} ${a.b} V ${b.t - 3}`, cls: "lk off", head: "off" }); }
-  });
-  const mk = (id, v) => `<marker id="ah-${id}" orient="auto" markerWidth="4" markerHeight="4" refX="3" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" style="fill:var(${v});stroke:none"/></marker>`;
-  svg.innerHTML = `<defs>${mk("on", "--ok")}${mk("off", "--idle2")}${mk("byp", "--warn")}${mk("own", "--own")}${mk("amb", "--warn")}</defs>` + segs.map((s) => `<path class="${s.cls}" d="${s.d}" ${s.head ? `marker-end="url(#ah-${s.head})"` : ""}/>`).join("");
-}
-let linkTimer = null;
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => drawLinks());
-if (window.ResizeObserver) new ResizeObserver(() => { clearTimeout(linkTimer); linkTimer = setTimeout(drawLinks, 60); }).observe(document.getElementById("map"));
-window.addEventListener("resize", () => { clearTimeout(linkTimer); linkTimer = setTimeout(drawLinks, 80); });
-
-/* details panel */
-function findTun(g, name) { const grp = mapData().groups.find((x) => x.name === g); if (!grp) return []; return [grp, grp.lane.find((t) => t.id === name) || grp.pool.find((t) => t.id === name)]; }
-function renderDrawer() {
-  const el = $("#drawer");
-  if (!selected) { el.classList.add("hide"); return; }
-  const can = !!(status && status.can_control);
-  if (selected.kind === "dev") {
-    const dev = mapData().groups.flatMap((g) => g.networks.map((n) => ({ g, n }))).concat(mapData().direct.map((n) => ({ g: null, n }))).map((x) => ({ ...x, d: x.n.devices.find((y) => y.mac === selected.mac) })).find((x) => x.d);
-    if (!dev) { selected = null; el.classList.add("hide"); return; }
-    const act = dev.g && dev.g.lane.find((t) => t.active);
-    const path = dev.d.bypass ? `Bypasses the VPN and goes to ${esc(dev.d.bypass.goes_to)} (policy ${esc(dev.d.bypass.policy)}).` : act ? `${esc(dev.n.name)} &rarr; <b class="mono">${esc(act.name)}</b>${act.position ? " (#" + act.position + ")" : ""} &rarr; Internet.` : dev.g ? "No VPN client is switched on, so it goes straight to the internet." : "This VLAN has no VPN policy: straight to the internet.";
-    el.innerHTML = `<div class="row"><b style="font-size:16px">${esc(dev.d.name || dev.d.ip || dev.d.mac)}</b><span class="grow"></span><button class="act" data-d="close">Close</button></div>
-      <div class="kv"><div>VLAN</div><div>${esc(dev.n.name)}${dev.n.vlan != null ? " (VLAN " + dev.n.vlan + ")" : ""}</div><div>IP</div><div class="mono">${esc(dev.d.ip || "")}</div><div>MAC</div><div class="mono">${esc(dev.d.mac)}</div>
-      <div>Connection</div><div>${dev.d.wired ? "wired" : "wireless"}</div><div>Traffic now</div><div>${rate(dev.d.rate_bps) || "unknown"}</div></div><p>${path}</p>`;
-    el.classList.remove("hide"); return;
-  }
-  const [grp, t] = findTun(selected.g, selected.name);
-  if (!t) { selected = null; el.classList.add("hide"); return; }
-  const pos = t.position, acts = [];
-  if (can) {
-    if (!t.active) acts.push(`<button class="act primary" data-d="switch">Switch ${esc(grp.name)} to this client now</button>`);
-    acts.push('<button class="act" data-d="test">Test it</button>');
-  }
-  el.innerHTML = `<div class="row"><b class="mono" style="font-size:15px;word-break:break-all">${esc(t.name)}</b><span class="grow"></span><button class="act" data-d="close">Close</button></div>
-    <p><span class="pill ${tcolor(t) === "ok" ? "ok" : tcolor(t) === "warn" ? "warn" : "info"}">${tlabel(t)}</span> ${t.active ? '<span class="pill ok">active path</span>' : ""} ${pos ? `<span class="pill info">position #${pos}</span>` : '<span class="pill warn">not in the order</span>'} ${t.policy_on ? '<span class="pill ok">policy on</span>' : '<span class="pill info">policy off</span>'}</p>
-    <div class="kv"><div>Carries</div><div>${grp.networks.map((n) => esc(n.name)).join(", ") || "-"}</div><div>Traffic</div><div>${t.rx_bps != null ? rate(t.rx_bps) + " down, " + rate(t.tx_bps) + " up" : "nothing, tunnel is down"}</div>
-    <div>VPN server</div><div class="mono">${esc(t.server || "-")}</div><div>Cooling down</div><div>${t.quarantined_for ? t.quarantined_for + "s" : "no"}</div><div>Last failure</div><div>${esc(t.last_reason || "none")}</div>
-    <div>Expect country</div><div>${esc(t.expect_country || "not set")}</div></div>
-    ${acts.length ? `<div class="row">${acts.join("")}</div>` : (can ? "" : '<p class="muted">Enter the control token to act on this client.</p>')}`;
-  el.classList.remove("hide");
-}
-const tunName = (id) => { for (const g of mapData().groups) { const t = g.lane.find((x) => x.id === id) || g.pool.find((x) => x.id === id); if (t) return t.name; } return id; };
-
-function openGroupOrder(name) {            // from the Status header: Settings > VPN groups with that group selected
-  sset = "groups"; pendingGroup = name;
-  document.querySelector("nav button[data-tab=settings]").click();
-  if (V) { const i = V.groups.findIndex((x) => x.name === name); if (i >= 0) selG = i; pendingGroup = null; renderSettings(); }
-}
-
-/* clicks and search on the map */
-const mapEl = $("#map");
-mapEl.addEventListener("click", (e) => {
-  const lt = e.target.closest("[data-lane-toggle]"); if (lt) { const n = lt.dataset.laneToggle; if (laneOpen.has(n)) laneOpen.delete(n); else laneOpen.add(n); renderMap(status); return; }
-  const go = e.target.closest("[data-goorder]"); if (go) { openGroupOrder(go.dataset.goorder); return; }
-  const bk = e.target.closest("[data-gblk]"); if (bk) { blockerAction(bk.dataset.g, bk.dataset.gblk, bk.dataset.r); return; }
-  const gb = e.target.closest("[data-gact]"); if (gb) { act(`groups/${encodeURIComponent(gb.dataset.g)}/${gb.dataset.gact}`); return; }
-  const vp = e.target.closest("[data-vpick]"); if (vp) { selNet = vp.dataset.vpick; if (selected && selected.kind === "dev") selected = null; renderMap(status); return; }
-  const vf = e.target.closest(".vf"); if (vf) { vexp[vf.dataset.net] = !vexp[vf.dataset.net]; updateVlist(vf.dataset.net); return; }
-  const dv = e.target.closest(".dev"); if (dv) { selected = { kind: "dev", mac: dv.dataset.mac }; renderMap(status); return; }
-  const t = e.target.closest("[data-tun]"); if (t) { selected = { kind: "tun", g: t.dataset.g, name: t.dataset.tun }; renderMap(status); }
-});
-mapEl.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-vpick]")) { e.preventDefault(); e.target.click(); } });
-$("#vfilter").addEventListener("input", (e) => { vfilter = e.target.value; renderMap(status); });
-mapEl.addEventListener("input", (e) => { const vs = e.target.closest(".vs"); if (vs) { vsearch[vs.dataset.net] = vs.value; updateVlist(vs.dataset.net); } });
-mapEl.addEventListener("toggle", (e) => { const d = e.target; if (d.matches && d.matches("details.pool")) { if (d.open) poolOpen.add(d.dataset.g); else poolOpen.delete(d.dataset.g); drawLinks(); } }, true);
-
-$("#drawer").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-d]"); if (!b) return;
-  const k = b.dataset.d;
-  if (k === "close") { selected = null; renderMap(status); return; }
-  const g = selected.g, name = selected.name;
-  if (k === "switch") { if (confirm(`Move ${g} to ${tunName(name)} now?`)) act(`groups/${encodeURIComponent(g)}/switch`, { tunnel: name }); return; }
-  if (k === "test") { act(`groups/${encodeURIComponent(g)}/test`, { tunnel: name }); return; }
-});
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && selected) { selected = null; renderMap(status); } });
 
 function renderEvents(d) {
   const cls = { info: "info", warning: "warn", critical: "bad" };
@@ -1444,9 +1056,8 @@ function phHome() {
   const can = !!(status && status.can_control);
   const top = phTop("VPN Watchdog", { root: true, sub: status && status.last_tick ? "Checked " + ago(status.last_tick) : "Reading from UniFi...", right: `<button class="phround" data-ph="check" aria-label="Check now" ${can ? "" : "disabled"}>${phIc.refresh}</button>` });
   if (!status) return { top, body: phLoading("Loading"), bot: phTabs() };
-  const nets = allNets(mapData()).filter((x) => !String(x.n.id).startsWith("grp-dev:")), devs = nets.reduce((a, x) => a + (x.n.count || 0), 0);
-  const netRow = `<button class="phcard" data-ph="go" data-s="networks" style="display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:60px"><span style="color:var(--accent);display:flex">${phIc.net}</span><span style="flex:1"><b style="display:block;font-size:16px">Networks</b><small style="color:var(--muted);font-size:13px">${nets.length} VLANs · ${devs} devices</small></span><span style="color:var(--muted);display:flex">${phIc.chev}</span></button>`;
-  return { top, body: `<div class="phpad">${ovHtml(status, true)}</div>` + netRow, bot: phTabs() };
+  const more = `<button class="ov-link" data-ph="details" aria-expanded="${!!PH.details}">${PH.details ? "Hide the details" : "Show every VPN client and the fallback order"}</button>`;
+  return { top, body: `<div class="phpad">${ovHtml(status, true)}<div class="ov-more">${more}</div>${PH.details ? ovDetails(status, true) : ""}</div>`, bot: phTabs() };
 }
 
 /* ---------------------------------------------------------------- one group */
@@ -1633,6 +1244,9 @@ $("#papp").addEventListener("click", async (e) => {
   if (a === "net") { PH.net = d.id; PH.q = ""; if (phCur().s !== "networks") return phGo({ s: "networks" }); return phRender(true); }
   if (a === "evf") { PH.evf = d.f; return phRender(); }
   if (a === "check") return act("check-now");
+  if (a === "details") { PH.details = !PH.details; return phRender(); }
+  if (a === "ovmore") { if (ovOpen.has(d.g)) ovOpen.delete(d.g); else ovOpen.add(d.g); return phRender(); }
+  if (a === "ovorder") return phTab("settings");
   if (a === "pause") { const g = phG(d.g); return act(`groups/${enc(d.g)}/${g && g.paused ? "resume" : "pause"}`); }
   if (a === "sheet") { PH.sheet = { t: d.t, g: d.g }; return phRender(); }
   if (a === "sheetx") { PH.sheet = null; return phRender(); }

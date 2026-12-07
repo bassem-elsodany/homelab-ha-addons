@@ -6,13 +6,14 @@ HTML = (Path(__file__).resolve().parents[1] / "src" / "vpn_watchdog" / "ui" / "i
 
 def _overview_js() -> str:
     a = HTML.index("/* ------------------------------------------------------------------ Status: the overview */")
-    return HTML[a:HTML.index("function renderMap(d) {")]
+    return HTML[a:HTML.index("function renderEvents(d) {")]
 
 
-def test_the_page_has_the_overview_and_keeps_the_detail_map_behind_a_link():
-    for needle in ('id="overview"', 'id="ovtoggle"', 'id="detailsBox"', "renderOverview(data); if (detailsOpen) renderMap(data);"):
+def test_the_page_has_the_overview_and_the_old_map_is_gone():
+    for needle in ('id="overview"', 'id="ovtoggle"', 'id="detailsBox"', "ovDetails(d)"):
         assert needle in HTML, needle
-    assert HTML.index('id="overview"') < HTML.index('id="detailsBox"') < HTML.index('id="map"')
+    for gone in ('id="map"', "function renderMap", "renderMap(", "drawLinks", 'id="vfilter"'):
+        assert gone not in HTML, f"the old map is still there: {gone}"
 
 
 def test_the_overview_never_parses_a_vpn_clients_name():
