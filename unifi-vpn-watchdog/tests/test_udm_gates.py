@@ -61,16 +61,14 @@ def test_the_defaults_are_the_agreed_gates():
     assert FailbackCfg().stable_seconds == 600
 
 
-def test_no_switch_within_the_minimum_hold_of_the_last_one(make_engine):
-    tester = Gate(dead=["Home-Primary"])
-    eng, un, notes, clock = engine(make_engine, "[Home-Primary, Home-Backup, Cousin vpn 2]", tester)
+def test_going_back_up_waits_for_the_minimum_hold_but_leaving_a_dead_tunnel_does_not(make_engine):
+    eng, un, notes, clock = engine(make_engine, "[Home-Primary, Home-Backup]", Gate(dead=["Home-Primary"]))
     rounds(eng, clock, 4)
     assert gs(eng).current_id == tid("Home-Backup")                    # Primary was dead: the first switch
-    tester.dead = {tid("Home-Backup")}                                 # now Backup dies and Primary is back
-    rounds(eng, clock, 20)
-    sw = gs(eng).switches
-    assert len(sw) == 2 and sw[1] - sw[0] >= 600                       # the second one only ten minutes after the first
-    assert enables(un) == [tid("Home-Backup"), tid("Home-Primary")] and "blocked" in notes.kinds()
+    g = eng.cfg.groups[0]
+    st = eng.cfg.settings_for(g)
+    assert eng._rate_ok(g, st, gs(eng), hard=False) is False           # a failback (or anything not forced by a failure) waits ten minutes
+    assert "min hold" in gs(eng).last_decision
 
 
 def test_daily_cap_blocks_the_seventh_switch_in_24_hours_and_the_history_is_kept_for_24_hours(make_engine):
@@ -134,3 +132,21 @@ def test_only_tunnel_dead_and_no_other_candidate_means_no_switching_and_one_aler
     writes = len(un.calls)
     rounds(eng, clock, 20)
     assert len(un.calls) == writes                                      # and nothing repeats
+
+
+def test_the_minimum_hold_never_keeps_a_group_on_a_tunnel_the_udm_test_calls_dead(make_engine):
+    """2026-12-07: right after going back to its first choice, that tunnel turned out dead and the 10 minute hold kept VLAN50 offline."""
+    tester = Gate(dead=["Home-Primary"])
+    eng, un, notes, clock = engine(make_engine, "[Home-Primary, Home-Backup, Cousin vpn 2]", tester)
+    gs(eng).last_switch_ts = clock.now()                               # a switch (for example a failback) happened just now
+    rounds(eng, clock, 4)                                              # three dead tests in a row, about 3 minutes
+    assert gs(eng).current_id == tid("Home-Backup"), gs(eng).last_decision
+
+
+def test_leaving_a_dead_tunnel_still_obeys_the_hourly_limit(make_engine):
+    eng, un, notes, clock = engine(make_engine, "[Home-Primary, Home-Backup]", Gate(dead=["Home-Primary"]))
+    now = clock.now()
+    gs(eng).switches = [now - 100 * i for i in range(1, 4)]            # the limit of 3 is used up
+    gs(eng).last_switch_ts = now
+    rounds(eng, clock, 6)
+    assert enables(un) == [] and gs(eng).paused and notes.kinds().count("check_stopped") == 1
