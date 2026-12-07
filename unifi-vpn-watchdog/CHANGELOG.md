@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+
+- **An alarm when something is hammering UniFi:** with the UDM test on, if UniFi reloads its network again and again for a few minutes (this add-on or anything else writing to it), one critical `udm_busy` alert says so, at most every 30 minutes. It only works while the add-on is running.
+- **No spare VPNs while the UDM test is on:** `keep_ready` is ignored then, because a spare is switched on without any test and the test already checks a candidate right before it is used.
+
 ## 1.3.2
 
 - **No more policy re-ordering.** The add-on used to delete and re-create its VLAN policies so they would be listed below a device's policy. UniFi applies a device's own policy even when the VLAN policy is listed above it (seen live), and every one of those writes made UniFi re-provision its whole network, so the re-ordering is removed.

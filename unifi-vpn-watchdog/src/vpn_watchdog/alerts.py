@@ -73,6 +73,12 @@ EVENTS: dict[str, dict[str, Any]] = {
         "title": "VPN {group}: stopped, needs you",
         "message": "{reason}",
     },
+    "udm_busy": {
+        "when": "The UDM test saw UniFi reload its whole network again and again for a few minutes: something keeps changing its settings (this add-on or anything else). At most one alert per 30 minutes.",
+        "level": "critical", "enabled": True,
+        "title": "UniFi keeps reloading its network",
+        "message": "{reason}",
+    },
     "exhausted": {
         "when": "The active tunnel is down and every candidate failed or is paused after failing. Needs your attention.",
         "level": "critical", "enabled": True,
