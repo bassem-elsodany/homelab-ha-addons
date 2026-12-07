@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+
+- **The Status page now works like Settings:** your groups on the left (with a dot and one line each, and a few UDM numbers under them), the chosen group on the right: where it goes out, its health, its fallback order (with "Use this one" to switch) and what happened to it, in plain sentences. A stopped or paused group says why, with Resume. The phone layout is the same list with the chosen group underneath. The cards, banner and bar charts of 1.2.0 to 1.4.0 are gone.
+- Events keep which group and VPN client they are about.
+
 ## 1.4.0
 
 - **An alarm when something is hammering UniFi:** with the UDM test on, if UniFi reloads its network again and again for a few minutes (this add-on or anything else writing to it), one critical `udm_busy` alert says so, at most every 30 minutes. It only works while the add-on is running.

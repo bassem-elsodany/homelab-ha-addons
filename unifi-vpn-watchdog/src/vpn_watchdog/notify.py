@@ -41,7 +41,8 @@ class Notifier:
             title, message = render(a.title, fields), render(a.message, fields)
         level = level or EVENTS.get(event, {}).get("level", "info")
         enabled = True if a is None else bool(a.enabled)
-        self.history.appendleft({"ts": self.clock.now(), "event": event, "level": level, "message": f"{title}: {message}"})
+        self.history.appendleft({"ts": self.clock.now(), "event": event, "level": level, "message": f"{title}: {message}",
+                                 **{k: fields.get(k) for k in ("group", "tunnel", "previous", "reason")}})      # the Status page writes its own sentence from these
         log.log({"info": logging.INFO, "warning": logging.WARNING, "critical": logging.ERROR}.get(level, logging.INFO), "%s: %s", event, message)
         now = self.clock.now()
         if not enabled:                          # still in the history tab, never pushed
