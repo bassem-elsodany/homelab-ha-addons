@@ -367,6 +367,40 @@
   .phsect .fld, .phsect select, .phsect input[type=text], .phsect input[type=number], .phsect input[type=time] { width: 100% !important; max-width: 100% !important; font-size: 16px !important; min-height: 44px; }
   .phsect .nf { width: 100% !important; height: 44px; } .phsect .nf input { width: 100% !important; font-size: 16px !important; }
   .phsect .al { grid-template-columns: 44px 1fr; } .phsect .al .nm, .phsect .al .wh, .phsect .al .ed { grid-column: 2; } .phsect .exf { margin-left: 0 !important; grid-template-columns: 1fr; } .phsect button, .phsect .ed, .phsect .seg span { min-height: 44px; }
+
+  /* ---- Status: the overview (one sentence, one card per group, the limits, what happened) ---- */
+  .ov-banner { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-top: 16px; padding: 20px 24px; border-radius: 12px; border: 1px solid var(--ok); background: var(--okbg); }
+  .ov-banner.s-warn { border-color: var(--warn); background: var(--warnbg); } .ov-banner.s-bad { border-color: var(--bad); background: var(--badbg); } .ov-banner.s-idle { border-color: var(--line2); background: var(--card); }
+  .ov-bico { flex: none; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--ok); color: #fff; font-weight: 700; }
+  .ov-banner.s-warn .ov-bico { background: var(--warn); } .ov-banner.s-bad .ov-bico { background: var(--bad); } .ov-banner.s-idle .ov-bico { background: var(--idle2); }
+  .ov-btext { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .ov-btext b { font-size: 20px; font-weight: 600; color: var(--okink); } .ov-banner.s-warn .ov-btext b { color: var(--warnink); } .ov-banner.s-bad .ov-btext b { color: var(--bad); } .ov-banner.s-idle .ov-btext b { color: var(--ink); }
+  .ov-btext span { font-size: 15px; line-height: 1.5; color: var(--ink); }
+  .ov-cards { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 20px; }
+  .ov-card { flex: 1 1 340px; min-width: 0; background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--ok); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .ov-card.s-warn { border-top-color: var(--warn); } .ov-card.s-bad { border-top-color: var(--bad); } .ov-card.s-idle { border-top-color: var(--idle2); }
+  .ov-head { display: flex; align-items: center; gap: 10px; } .ov-head b { font-size: 18px; } .ov-head .grow { flex: 1; }
+  .ov-pillidle { background: var(--chip); color: var(--chipink); }
+  .ov-exit { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .ov-exit small { font-size: 12px; color: var(--muted); }
+  .ov-name { font: 600 17px/1.3 'IBM Plex Mono', monospace; overflow-wrap: anywhere; } .ov-server { font: 13px 'IBM Plex Mono', monospace; color: var(--muted); }
+  .ov-used { font-size: 14px; color: var(--muted); } .ov-used b { color: var(--ink); font-weight: 600; }
+  .ov-facts { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .ov-fact { flex: 1 1 0; min-width: 84px; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 2px; } .ov-fact span { font-size: 12px; color: var(--muted); } .ov-fact b { font-size: 15px; font-weight: 600; color: var(--ink); }
+  .ov-fact b.t-ok { color: var(--okink); background: none; } .ov-fact b.t-warn { color: var(--warnink); background: none; } .ov-fact b.t-bad { color: var(--bad); background: none; }
+  .ov-sent { font-size: 14px; line-height: 1.5; color: var(--ink); } .ov-sent small { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; }
+  .ov-acts { display: flex; flex-wrap: wrap; gap: 8px; } .ov-acts button.act { min-height: 44px; } .ov-acts select { min-height: 44px; max-width: 100%; }
+  .ov-acts button.act.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .ov-row { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 20px; }
+  .ov-panel { flex: 1 1 380px; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .ov-panel h2 { margin: 0; font-size: 16px; } .ov-panel .sub { margin: 2px 0 0; font-size: 13px; color: var(--muted); font-weight: 400; }
+  .ov-ptop { display: flex; align-items: center; } .ov-limit { display: flex; flex-direction: column; gap: 6px; } .ov-lt { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; } .ov-lt b { font-weight: 600; }
+  .ov-bar { height: 8px; border-radius: 4px; background: var(--chip); } .ov-bar i { display: block; height: 8px; border-radius: 4px; background: var(--ok); } .ov-bar i.t-warn { background: var(--warn); } .ov-bar i.t-bad { background: var(--bad); }
+  .ov-note { font-size: 13px; color: var(--muted); }
+  .ov-ev { display: flex; gap: 12px; font-size: 14px; line-height: 1.45; } .ov-evt { flex: none; width: 48px; padding-top: 2px; font: 12px 'IBM Plex Mono', monospace; color: var(--muted); }
+  .ov-dot { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--idle2); } .ov-dot.t-ok { background: var(--ok); } .ov-dot.t-warn { background: var(--warn); } .ov-dot.t-bad { background: var(--bad); }
+  .ov-evm { min-width: 0; overflow-wrap: anywhere; }
+  .ov-more { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin: 20px 0 14px; padding: 14px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .ov-link { background: none; border: 0; padding: 8px 0; font: inherit; font-size: 14px; color: var(--accentink); cursor: pointer; } .ov-link:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -391,7 +425,7 @@
     <button data-tab="settings">Settings</button>
   </nav>
 
-  <section id="tab-status"><div class="vfilter hide" id="vfilterBox"><input id="vfilter" type="search" placeholder="Find a VLAN, device, IP or MAC" aria-label="Find a VLAN or device"></div><div id="map"><svg id="links"></svg><div class="loading"><span class="spin big"></span><div>Loading from UniFi...</div></div></div></section>
+  <section id="tab-status"><div id="overview"><div class="loading"><span class="spin big"></span><div>Loading from UniFi...</div></div></div><div class="ov-more"><span id="ovcount"></span><span class="grow"></span><button class="ov-link" id="ovtoggle" aria-expanded="false" aria-controls="detailsBox">Show every VPN client and the fallback order</button></div><div id="detailsBox" class="hide"><div class="vfilter hide" id="vfilterBox"><input id="vfilter" type="search" placeholder="Find a VLAN, device, IP or MAC" aria-label="Find a VLAN or device"></div><div id="map"><svg id="links"></svg><div class="loading"><span class="spin big"></span><div>Loading from UniFi...</div></div></div></div></section>
 
   <section id="tab-events" class="hide"><div class="card" id="events"></div></section>
 
@@ -466,7 +500,7 @@ async function refreshInner() {
   ["checkNow", "pauseAll", "resumeAll", "saveCfg", "validate"].forEach((id) => ($("#" + id).disabled = !can));
   $("#resumeAll").classList.toggle("hide", !(data.map && data.map.groups.some((g) => g.paused)));
   if (data.version) { const v = $("#ver"); v.textContent = "v" + data.version; v.classList.remove("hide"); }
-  renderMap(data); renderEvents(data); phRefresh();
+  renderOverview(data); if (detailsOpen) renderMap(data); renderEvents(data); phRefresh();
 }
 
 const natural = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
@@ -737,6 +771,110 @@ function drawGraph() {
   svg.innerHTML = `<defs>${mk("on", "--g1")}${mk("amb", "--amb1")}${mk("own", "--g2")}</defs>` + segs.map((q) => `<path class="${q.cls}" d="${q.d}" ${q.head ? `marker-end="url(#ah-${q.head})"` : ""}/>`).join("");
 }
 window.addEventListener("resize", () => { const now = graphOn(); if (now !== graphWas) { graphWas = now; if (status) renderMap(status); } });
+/* ------------------------------------------------------------------ Status: the overview */
+let ovPick = null, detailsOpen = false;
+try { detailsOpen = localStorage.getItem("wd_details") === "1"; } catch (e) {}
+const ovGroups = (d) => ((d.map && d.map.groups) || []).filter((g) => !g.unmanaged);
+const ovLive = (d, g) => ((d.groups || {})[g.name]) || {};
+const ovNext = (g) => { const t = (g.lane || []).find((x) => !x.active && !(x.quarantined_for > 0)); return t ? t.name : null; };
+const ovTime = (ts) => { const t = new Date(ts * 1000); return String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0"); };
+function ovState(d, g) {          // [kind, label]: the one word that says how this group is doing
+  const live = ovLive(d, g), pr = live.last_probe || null;
+  if (live.stopped) return ["bad", "Stopped"];
+  if (g.exhausted) return ["bad", "No working VPN"];
+  if (g.paused) return ["idle", "Paused"];
+  if (!g.has_order) return ["warn", "Needs an order"];
+  if (!g.active) return ["warn", "No VPN on"];
+  if (pr && pr.ok && /^slow/.test(pr.reason || "")) return ["warn", "Slow"];
+  if (g.healthy === false) return ["warn", "Failing"];
+  return ["ok", "Working"];
+}
+const ovFact = (label, value, k = "") => `<div class="ov-fact"><span>${esc(label)}</span><b class="${k ? "t-" + k : ""}">${esc(value)}</b></div>`;
+function ovCard(d, g, phoneMode) {
+  const live = ovLive(d, g), [k, label] = ovState(d, g), pr = live.last_probe || {}, lim = live.limits || {}, can = !!d.can_control;
+  const n = lim.tests_to_fail || 3, next = ovNext(g), nextB = next ? `<b>${esc(next)}</b>` : null;
+  const nets = (g.networks || []).map((x) => x.name), devs = (g.networks || []).reduce((a, x) => a + (x.count || 0), 0) + (g.device_net ? g.device_net.devices.length : 0);
+  const used = (nets.length ? esc(nets.join(", ")) : "") + (g.device_net ? (nets.length ? " and " : "") + g.device_net.devices.length + " chosen device" + (g.device_net.devices.length === 1 ? "" : "s") : (devs ? ", " + devs + " device" + (devs === 1 ? "" : "s") : "")) || "no VLAN or device chosen yet";
+  const hasTest = pr.loss != null || pr.seconds != null;
+  const age = live.last_probe_age;
+  let facts;
+  if (live.stopped) facts = ovFact("Test from the UDM", "Not run", "bad") + ovFact("Switches this hour", `${lim.switches_hour} of ${lim.switches_hour_max}`, "bad") + ovFact("Switches today", `${lim.switches_day} of ${lim.switches_day_max}`);
+  else if (hasTest) facts = ovFact("Test from the UDM", k === "bad" ? "Failed" : k === "warn" ? "Slow" : "OK", k === "bad" ? "bad" : k === "warn" ? "warn" : "ok") + ovFact("Reply time", pr.seconds != null ? pr.seconds.toFixed(1) + " s" : "-", k === "warn" ? "warn" : "") + ovFact("Packet loss", pr.loss != null ? Math.round(pr.loss) + " %" : "-", k === "warn" && pr.loss ? "warn" : "");
+  else { const t = (g.lane || []).find((x) => x.active); facts = ovFact("UniFi says", t && t.status ? t.status.toLowerCase() : "not connected", t && t.status === "CONNECTED" ? "ok" : "warn") + ovFact("Traffic now", t ? (rate(t.rx_bps + t.tx_bps) || "idle") : "-") + ovFact("Switches this hour", `${lim.switches_hour ?? 0} of ${lim.switches_hour_max ?? "-"}`); }
+  let sent;
+  if (live.stopped) sent = `It reached its switching limit, so it stopped instead of trying again. Nothing changes until you resume it.<small>${esc((g.decision || "").replace(/^stopped:\s*/i, "").replace(/\s*Resume the group.*$/i, ""))}</small>`;
+  else if (g.paused) sent = `It does nothing until you resume it.${g.decision && g.decision !== "paused" ? `<small>${esc(g.decision.replace(/^paused:\s*/i, ""))}</small>` : ""}`;
+  else if (g.exhausted) sent = "No VPN in its list passed its test. It keeps the current one and tries again soon.";
+  else if (!g.has_order) sent = "Set its fallback order in Settings so it knows where to move if this VPN fails.";
+  else if (k === "warn" && /^slow/.test(pr.reason || "")) sent = `It still works, so nothing was switched. It is only watched.${nextB ? ` It moves to ${nextB} if the test fails ${n} times in a row.` : ""}`;
+  else if (k === "warn") sent = `${g.decision ? esc(g.decision.replace(/^unhealthy:\s*/i, "")) + ". " : ""}${nextB ? `After ${n} failed tests in a row it moves to ${nextB}.` : ""}`;
+  else sent = `${hasTest ? `Tested ${age != null ? age + " s" : "a moment"} ago.` : `Checked ${age != null ? age + " s" : "a moment"} ago through UniFi.`} ${nextB ? `If it fails ${hasTest ? n + " tests in a row" : "its checks"}, it moves to ${nextB}${hasTest ? ", after that VPN passes its own test" : ""}.` : "There is no other VPN in its list to move to."}`;
+  const dis = can ? "" : "disabled";
+  const toggle = g.paused || live.stopped;
+  const pauseBtn = phoneMode ? `<button class="act ${toggle ? "primary" : ""}" data-ph="pause" data-g="${esc(g.name)}" ${dis}>${toggle ? "Resume " + esc(g.name) : "Pause"}</button>` : `<button class="act ${toggle ? "primary" : ""}" data-ov="${toggle ? "resume" : "pause"}" data-g="${esc(g.name)}" ${dis}>${toggle ? "Resume " + esc(g.name) : "Pause"}</button>`;
+  const others = (g.lane || []).filter((t) => !t.active);
+  let sw = "";
+  if (g.has_order && others.length) {
+    if (phoneMode) sw = `<button class="act" data-ph="sheet" data-t="switch" data-g="${esc(g.name)}" ${dis}>Switch exit</button>`;
+    else if (ovPick === g.name) sw = `<select aria-label="Switch ${esc(g.name)} to">${others.map((t) => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join("")}</select><button class="act primary" data-ov="switchdo" data-g="${esc(g.name)}" ${dis}>Switch</button><button class="act" data-ov="pick" data-g="${esc(g.name)}">Cancel</button>`;
+    else sw = `<button class="act" data-ov="pick" data-g="${esc(g.name)}" ${dis}>Switch exit</button>`;
+  }
+  const pcls = k === "idle" ? "pill ov-pillidle" : "pill " + k;
+  return `<div class="ov-card s-${k}"><div class="ov-head"><b>${esc(g.name)}</b><span class="grow"></span><span class="${pcls}">${esc(label)}</span></div>
+    <div class="ov-exit"><small>${live.stopped || !g.active ? "Last exit" : "Goes out through"}</small><span class="ov-name">${esc(g.active || "No VPN switched on")}</span>${g.exit && g.exit.server && !String(g.active || "").includes(g.exit.server) ? `<span class="ov-server">${esc(g.exit.server)}</span>` : ""}</div>
+    <div class="ov-used">Used by <b>${used}</b></div><div class="ov-facts">${facts}</div><div class="ov-sent">${sent}</div><div class="ov-acts">${pauseBtn}${sw}</div></div>`;
+}
+function ovBar(label, now, max, unit = "") { const pct = Math.min(100, Math.round(100 * now / max)), k = pct >= 100 ? "bad" : pct >= 67 ? "warn" : ""; return `<div class="ov-limit"><div class="ov-lt"><span>${esc(label)}</span><b>${now} of ${max}${unit}</b></div><div class="ov-bar"><i class="${k ? "t-" + k : ""}" style="width:${pct}%"></i></div></div>`; }
+function ovHtml(d, phoneMode) {
+  const gs = ovGroups(d);
+  if (!gs.length) return d.loading || !d.last_tick ? '<div class="loading"><span class="spin big"></span><div>Loading from UniFi...</div></div>' : '<div class="card muted">No VPN group yet. Create one under Settings.</div>';
+  const st = gs.map((g) => ({ g, s: ovState(d, g), live: ovLive(d, g) }));
+  const names = (xs) => xs.map((x) => x.g.name).join(", ");
+  const need = st.filter((x) => x.s[0] === "bad"), slow = st.filter((x) => x.s[0] === "warn"), paused = st.filter((x) => x.s[0] === "idle");
+  const age = d.udm ? d.udm.age : null;
+  let kind = "ok", title = "Everything is working", text = `All ${gs.length} group${gs.length === 1 ? " is" : "s are"} on a VPN that ${d.udm ? "passed its test less than a minute ago" : "UniFi reports as connected"}. Nothing needs you.`, btn = "";
+  if (need.length) {
+    kind = "bad"; title = `${names(need)} ${need.length === 1 ? "needs" : "need"} you`;
+    const stop = need.filter((x) => x.live.stopped);
+    text = stop.length ? `${names(stop)} stopped after reaching its switching limit. Fix the cause, then resume ${stop.length === 1 ? "it" : "them"}.` : `${names(need)} ${need.length === 1 ? "has" : "have"} no VPN that passes its test.`;
+    if (slow.length) text += ` ${names(slow)} ${slow.length === 1 ? "is" : "are"} slow or failing but still working.`;
+    if (stop.length === 1 && d.can_control) btn = phoneMode ? `<button class="act primary" data-ph="pause" data-g="${esc(stop[0].g.name)}">Resume ${esc(stop[0].g.name)}</button>` : `<button class="act primary" data-ov="resume" data-g="${esc(stop[0].g.name)}">Resume ${esc(stop[0].g.name)}</button>`;
+  } else if (slow.length) { kind = "warn"; title = `${names(slow)} ${slow.length === 1 ? "is" : "are"} slow or failing`; text = "It still works, so nothing was switched. It is only watched."; }
+  else if (paused.length === gs.length) { kind = "idle"; title = "Everything is paused"; text = "No group is switching anything. Resume a group when you want it to run."; }
+  else if (paused.length) { kind = "idle"; title = `${names(paused)} ${paused.length === 1 ? "is" : "are"} paused`; text = "The other groups are working. A paused group does nothing until you resume it."; }
+  const banner = `<div class="ov-banner s-${kind}" role="status"><span class="ov-bico" aria-hidden="true">${kind === "ok" ? "&#10003;" : kind === "idle" ? "&#8211;" : "!"}</span><div class="ov-btext"><b>${esc(title)}</b><span>${esc(text)}</span></div>${btn}</div>`;
+  const g = d.guard || {}, hr = Math.max(0, ...gs.map((x) => (ovLive(d, x).limits || {}).switches_hour || 0)), hrMax = Math.max(1, ...gs.map((x) => (ovLive(d, x).limits || {}).switches_hour_max || 0));
+  const limits = ovBar("VPN switches this hour (busiest group)", hr, hrMax) + ovBar("Routing policy changes, last 10 minutes", g.route_writes || 0, g.route_writes_max || 20) + ovBar("VPN clients switched on or off, last 10 minutes", g.tunnel_switches || 0, g.tunnel_switches_max || 12)
+    + (d.udm ? ovBar("UDM load now", +d.udm.load.toFixed(1), 4) : "") + `<div class="ov-note">${d.udm ? `Last tunnel test from the UDM: ${age} s ago${d.udm.wan_ok ? ", the internet was reachable." : ", the plain internet was NOT reachable."}` : "The UDM test is off, so tunnels are only checked through UniFi. Turn it on in the add-on options to test every VPN from the UDM."}${(g.paused_routing || g.paused_tunnels) ? " Changes to UniFi are paused for a while because a limit was reached." : ""}</div>`;
+  const evs = (d.events || []).filter((e) => e.event !== "check").slice(0, 6);
+  const dot = (e) => e.level === "critical" ? "bad" : e.level === "warning" ? "warn" : /switch|failover|rotat|recover/.test(e.event) ? "ok" : "";
+  const events = evs.map((e) => `<div class="ov-ev"><span class="ov-evt">${ovTime(e.ts)}</span><i class="ov-dot ${dot(e) ? "t-" + dot(e) : ""}"></i><span class="ov-evm">${esc(e.message)}</span></div>`).join("") || '<span class="ov-note">Nothing yet.</span>';
+  return banner + `<div class="ov-cards">${st.map((x) => ovCard(d, x.g, phoneMode)).join("")}</div>
+    <div class="ov-row"><div class="ov-panel"><div><h2>Limits that protect the UDM</h2><p class="sub">Every change makes UniFi reload its whole network, so the watchdog stays under these. At a limit it stops and asks you.</p></div>${limits}</div>
+    <div class="ov-panel"><div class="ov-ptop"><h2>What happened lately</h2><span class="grow"></span>${phoneMode ? "" : '<button class="ov-link" data-ov="events">All events</button>'}</div>${events}</div></div>`;
+}
+function renderOverview(d) {
+  const el = $("#overview"); if (!el) return;
+  if (!d) return;
+  const sel = el.querySelector("select"), keep = sel ? sel.value : null;
+  el.innerHTML = ovHtml(d, false);
+  if (keep) { const s2 = el.querySelector("select"); if (s2) s2.value = keep; }
+  const ts = Object.values(d.tunnels || {}), on = ts.filter((t) => t.enabled).length;
+  $("#ovcount").textContent = `${ts.length} VPN client${ts.length === 1 ? "" : "s"} in UniFi, ${on} on now`;
+  $("#detailsBox").classList.toggle("hide", !detailsOpen);
+  $("#ovtoggle").textContent = detailsOpen ? "Hide the details" : "Show every VPN client and the fallback order";
+  $("#ovtoggle").setAttribute("aria-expanded", String(detailsOpen));
+}
+$("#ovtoggle").onclick = () => { detailsOpen = !detailsOpen; try { localStorage.setItem("wd_details", detailsOpen ? "1" : "0"); } catch (e) {} renderOverview(status); if (detailsOpen && status) renderMap(status); };
+$("#overview").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ov]"); if (!b || b.disabled) return;
+  const a = b.dataset.ov, g = b.dataset.g, enc = encodeURIComponent;
+  if (a === "pause" || a === "resume") return act(`groups/${enc(g)}/${a}`);
+  if (a === "pick") { ovPick = ovPick === g ? null : g; return renderOverview(status); }
+  if (a === "events") return document.querySelector("nav button[data-tab=events]").click();
+  if (a === "switchdo") { const name = b.parentElement.querySelector("select").value; if (confirm(`Move ${g} to ${name} now?\n\nIt is connected and tested first; the current one is switched off afterwards.`)) { ovPick = null; act(`groups/${enc(g)}/switch`, { tunnel: name }); } }
+});
+
 function renderMap(d) {
   const m = d.map || { groups: [], direct: [] }, can = !!d.can_control;
   const all = allNets(m), shownAll = all.filter((x) => netMatches(x.n));
@@ -1306,22 +1444,9 @@ function phHome() {
   const can = !!(status && status.can_control);
   const top = phTop("VPN Watchdog", { root: true, sub: status && status.last_tick ? "Checked " + ago(status.last_tick) : "Reading from UniFi...", right: `<button class="phround" data-ph="check" aria-label="Check now" ${can ? "" : "disabled"}>${phIc.refresh}</button>` });
   if (!status) return { top, body: phLoading("Loading"), bot: phTabs() };
-  const gs = phGroups(), items = [];
-  gs.forEach((g) => phWarn(g).forEach((w) => items.push(w)));
-  const banner = items.length ? `<button class="phbanner" data-ph="group" data-g="${esc(items[0].g.name)}" data-seg="warnings">${phIc.warn}<span class="t"><b>${items.length} thing${items.length === 1 ? "" : "s"} need${items.length === 1 ? "s" : ""} you</b><small>${esc(phWarnText(items[0]))}</small></span>${phIc.chev}</button>` : "";
-  const cards = gs.map((g) => {
-    const st = phStatus(g), nw = phWarn(g).length, chips = [], warm = g.keep_ready > 1 ? (g.warm || []) : [];
-    (g.networks || []).slice(0, 2).forEach((n) => chips.push(`<span class="phchip">${esc(n.name)}</span>`));
-    if ((g.networks || []).length > 2) chips.push(`<span class="phchip">+${g.networks.length - 2}</span>`);
-    if (g.device_net) { const ds = g.device_net.devices; chips.push(`<span class="phchip">${esc(ds.slice(0, 2).map((d) => d.name || d.mac).join(", "))}${ds.length > 2 ? " +" + (ds.length - 2) : ""}</span>`); }
-    if (g.keep_ready > 1) chips.push(`<span class="phchip">${warm.filter((w) => w.connected).length} standby${warm.length === 1 ? "" : "s"} ✓</span>`);
-    if (g.rotation && g.rotation.enabled) chips.push(`<span class="phchip own">↻ ${esc(g.rotation.summary)}</span>`);
-    return `<button class="phcard" data-ph="group" data-g="${esc(g.name)}" data-seg="clients"><div class="r1"><b>${esc(g.name)}</b>${phPill(st[1], st[0])}${nw ? `<span class="phpill warn">⚠ ${nw}</span>` : ""}</div>
-      <div class="r2"><i>ACTIVE</i><span class="phmono">${esc(g.active ? phShort(g.active) : "none switched on")}</span></div><div class="phchips">${chips.join("")}</div></button>`;
-  }).join("") || '<div class="phpad muted">No VPN group yet. Create one under Settings.</div>';
   const nets = allNets(mapData()).filter((x) => !String(x.n.id).startsWith("grp-dev:")), devs = nets.reduce((a, x) => a + (x.n.count || 0), 0);
   const netRow = `<button class="phcard" data-ph="go" data-s="networks" style="display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:60px"><span style="color:var(--accent);display:flex">${phIc.net}</span><span style="flex:1"><b style="display:block;font-size:16px">Networks</b><small style="color:var(--muted);font-size:13px">${nets.length} VLANs · ${devs} devices</small></span><span style="color:var(--muted);display:flex">${phIc.chev}</span></button>`;
-  return { top, body: banner + cards + netRow, bot: phTabs() };
+  return { top, body: `<div class="phpad">${ovHtml(status, true)}</div>` + netRow, bot: phTabs() };
 }
 
 /* ---------------------------------------------------------------- one group */
