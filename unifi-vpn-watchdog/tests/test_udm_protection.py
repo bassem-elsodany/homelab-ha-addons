@@ -161,3 +161,34 @@ def test_the_status_shows_how_much_the_watchdog_wrote_to_unifi(make_engine):
     g = eng.status()["guard"]
     assert g["route_writes"] >= 5 and g["route_writes_max"] == eng.ROUTE_WRITES_MAX and g["tunnel_switches_max"] == eng.TUNNEL_TOGGLES_MAX
     assert g["paused_routing"] is False and g["paused_tunnels"] is False
+
+
+class UdmOk:
+    """The UDM test is on and says the tunnel is fine."""
+
+    enabled = True
+    can_pretest = True
+    one_candidate_per_attempt = True
+
+    def test(self, tunnel, snap, *, pre, expect=None):
+        from vpn_watchdog.models import ProbeResult
+        return ProbeResult(True, "ok", loss=0.0, seconds=0.3)
+
+    def context(self):
+        return None
+
+    def settled(self):
+        return True
+
+    def reading(self, fresh=False):
+        return object()
+
+
+def test_with_the_udm_test_on_a_busy_looking_flow_log_does_not_fail_a_tunnel_the_test_calls_fine(make_engine):
+    """2026-12-07: 18 of 27 unanswered flows (59 kB in, 431 kB out in 5 minutes) moved Remote-Work off a tunnel the UDM test said was fine."""
+    eng, un, _, notes, clock = make_engine(order="[Home-Primary, Home-Backup]")
+    eng.tester = UdmOk()
+    run(eng, clock, 3)
+    un.flows = {tid("Home-Primary"): FlowStat(flows=27, zero_rx=18, tx=430_944, rx=59_269)}
+    run(eng, clock, 60)
+    assert eng.store.group("g1").current_id == tid("Home-Primary") and "switch" not in notes.kinds()

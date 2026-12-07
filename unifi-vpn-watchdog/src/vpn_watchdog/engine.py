@@ -516,7 +516,7 @@ class Engine:
                 reasons.append(f"black hole: tx>={bh.min_tx_bps}bps but rx=0 for {bh.samples} polls")
         fc = st.detection.exit_flows
         fs = snap.flows.get(cur.id)
-        if not reasons and fc.enabled and fs is not None and fs.flows >= fc.min_flows and fs.tx >= fc.min_tx_bytes:
+        if not reasons and fc.enabled and fs is not None and not getattr(self.tester, "one_candidate_per_attempt", False) and fs.flows >= fc.min_flows and fs.tx >= fc.min_tx_bytes:   # with the UDM test on, that test is the judge: the flow log only guesses
             if fs.zero_rx / fs.flows >= fc.unanswered_share and fs.rx < fc.max_rx_tx_ratio * fs.tx:
                 reasons.append(f"dead exit: {fs.zero_rx} of {fs.flows} flows got no answer, {fs.rx} bytes in for {fs.tx} out (last 5 minutes)")
         if reasons:
