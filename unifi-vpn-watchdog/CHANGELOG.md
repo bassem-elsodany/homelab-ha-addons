@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+
+- **Lighter on the UDM and on Home Assistant:** with the UDM test on, the add-on no longer reads UniFi's traffic-flow log (nothing used it, and it was its heaviest read), and the SSH library no longer writes its connection chatter to the log every minute.
+
 ## 1.3.0
 
 - **The old network map is gone.** "Show every VPN client and the fallback order" now opens a plain list: each group's VPN clients in their order, which one is in use, which failed and why and for how long it is left alone, and the clients that are in no group. The order is changed in Settings ("Change the order"). The phone layout shows the same list.

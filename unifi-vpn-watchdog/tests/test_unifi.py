@@ -148,3 +148,27 @@ def test_a_failing_flow_log_is_not_fatal_and_judges_nothing():
 
     c._request = request
     assert c.snapshot().flows == {}
+
+
+def test_the_flow_log_is_not_read_when_nothing_uses_it():
+    c, sent = make()
+    c.read_flows = False
+    assert c.snapshot().flows == {}
+    assert not [x for x in sent if x[1].endswith("/traffic-flows")]       # one heavy query less every cycle
+
+
+def test_with_the_udm_test_on_the_client_stops_reading_the_flow_log():
+    from vpn_watchdog.clock import Clock
+    from vpn_watchdog.config import ProbeCfg, SshCfg
+    from vpn_watchdog.probe import make_tester
+    c, _ = make()
+    make_tester(ProbeCfg(), c, Clock(), None)
+    assert c.read_flows is True                                           # no UDM test: the flow check needs it
+    make_tester(ProbeCfg(ssh=SshCfg(host="udm.example", user="u", key_file="k")), c, Clock(), None)
+    assert c.read_flows is False
+
+
+def test_the_ssh_library_does_not_fill_the_log_every_minute():
+    import logging
+    import vpn_watchdog.udm  # noqa: F401
+    assert logging.getLogger("paramiko").getEffectiveLevel() >= logging.WARNING
