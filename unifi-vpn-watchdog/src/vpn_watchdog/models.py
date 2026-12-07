@@ -127,6 +127,9 @@ class ProbeResult:
     country: str | None = None
     leak: bool = False
     details: list[str] = field(default_factory=list)
+    loss: float | None = None         # the UDM test: percent of pings lost
+    seconds: float | None = None      # the UDM test: how long the HTTPS request took
 
     def as_dict(self) -> dict[str, Any]:
-        return {"ok": self.ok, "reason": self.reason, "ip": self.ip, "country": self.country, "leak": self.leak}
+        return {"ok": self.ok, "reason": self.reason, "ip": self.ip, "country": self.country, "leak": self.leak,
+                "loss": self.loss, "seconds": self.seconds}

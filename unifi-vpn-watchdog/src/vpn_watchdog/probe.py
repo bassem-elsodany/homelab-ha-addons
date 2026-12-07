@@ -157,6 +157,10 @@ class UdmTester(TunnelTester):
         last = self._last
         return last if last is not None and self.clock.now() - last.at <= self.STALE_SECONDS else None
 
+    def last_reading(self) -> UdmReading | None:
+        """The newest reading that is still usable, without asking the UDM again (for the Status page)."""
+        return self._usable()
+
     def reading(self, fresh: bool = False) -> UdmReading | None:
         """The latest reading, running the test over SSH when the cached one is too old (or `fresh`). None when nothing usable exists."""
         if not self.enabled:
@@ -188,10 +192,10 @@ class UdmTester(TunnelTester):
             return None
         self._verdict_at[ip] = r.at
         if p.state == "DEAD":
-            return ProbeResult(False, f"dead: {p.http or 'no'} HTTPS answer, {p.loss:.0f}% ping loss (tested from the UDM)")
+            return ProbeResult(False, f"dead: {p.http or 'no'} HTTPS answer, {p.loss:.0f}% ping loss (tested from the UDM)", loss=p.loss, seconds=p.seconds)
         if p.state == "SLOW":
-            return ProbeResult(True, f"slow: {p.loss:.0f}% ping loss, HTTPS in {p.seconds:.1f}s (tested from the UDM)")
-        return ProbeResult(True, "ok")
+            return ProbeResult(True, f"slow: {p.loss:.0f}% ping loss, HTTPS in {p.seconds:.1f}s (tested from the UDM)", loss=p.loss, seconds=p.seconds)
+        return ProbeResult(True, "ok", loss=p.loss, seconds=p.seconds)
 
     def context(self) -> str | None:
         """Why nothing should be changed right now, when the cause is probably not one VPN. None when it is fine to act."""

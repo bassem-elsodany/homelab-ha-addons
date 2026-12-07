@@ -286,6 +286,12 @@ class Engine:
         self._tunnel_toggles.append(self.clock.now())
         (self._disabled_by_me.discard if enabled else self._disabled_by_me.add)(tunnel_id)
 
+    def _udm_status(self, now: float) -> dict[str, Any] | None:
+        """The last reading of the UDM test (None when the UDM test is not on or has not read anything yet)."""
+        last = getattr(self.tester, "last_reading", None)
+        r = last() if callable(last) else None
+        return None if r is None else {"age": int(now - r.at), "load": r.load, "wan_ok": r.wan_ok, "tunnels": len(r.probes)}
+
     def _guard_status(self, now: float) -> dict[str, Any]:
         """How much the watchdog has written to UniFi lately (each write re-provisions the UDM) and whether a budget has paused it."""
         def n(writes: deque, window: float) -> int:
@@ -1223,6 +1229,11 @@ class Engine:
                     "last_probe": gs.last_probe,
                     "last_probe_age": int(now - gs.last_probe_ts) if gs.last_probe_ts else None,
                     "switches_last_hour": len([t for t in gs.switches if now - t < 3600]),
+                    "stopped": gs.stopped,
+                    "halted": gs.halted,
+                    "limits": {"switches_hour": len([t for t in gs.switches if now - t < 3600]), "switches_hour_max": self.cfg.settings_for(g).switching.max_switches_per_hour,
+                               "switches_day": len([t for t in gs.switches if now - t < 86400]), "switches_day_max": self.cfg.settings_for(g).switching.max_switches_per_day,
+                               "tests_to_fail": self.cfg.settings_for(g).detection.probe_failure_threshold},
                     "order": [t.name for t in resolve_order(g, list(snap.tunnels.values()))],
                     "jobs": {
                         "next_probe_in": max(0, int(gs.last_probe_ts + self.cfg.settings_for(g).detection.probe_interval_seconds - now)) if self.tester.enabled else None,
@@ -1239,6 +1250,7 @@ class Engine:
             "interval_seconds": self.cfg.interval_seconds,
             "version": __version__,
             "guard": self._guard_status(now),
+            "udm": self._udm_status(now),
         }
         with self._lock:
             self._status = status
