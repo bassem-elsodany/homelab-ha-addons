@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0
+
+A new Status page. The old one drew a map and made you work out whether anything was wrong; the new one tells you.
+
+- **One plain sentence first:** "Everything is working", or "TV needs you" with a Resume button, or which group is slow or paused.
+- **One card per group:** its exit (the VPN's name exactly as it is in UniFi), what uses it, the last test from the UDM (OK, reply time, packet loss; without the UDM test it shows what UniFi says), what happens if it fails, and Pause / Resume and Switch exit.
+- **The limits are visible:** switches this hour, changes to UniFi over the last 10 minutes, and the UDM load, so you can see why the watchdog stopped.
+- **What happened lately** in plain lines, newest first.
+- **Nothing was removed:** the map, the fallback order and the details panel are one click away under "Show every VPN client and the fallback order". The phone layout uses the same cards.
+- Status data: each group now reports `stopped`, `limits` and the last test's `loss` and `seconds`, and the status has the last `udm` reading.
+
 ## 1.1.1
 
 Fixes found on the first real run of 1.1.0, where a scheduled rotation switched a group onto a VPN that was dead.

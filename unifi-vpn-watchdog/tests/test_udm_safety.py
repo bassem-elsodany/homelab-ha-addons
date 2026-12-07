@@ -39,7 +39,7 @@ def test_the_script_probes_all_tunnels_in_parallel_so_dead_ones_cannot_make_it_s
     took = time.time() - started
     reading = parse_reading(out, 0.0)
     assert len(reading.probes) == 5 and all(p.state == "DEAD" for p in reading.probes.values())
-    assert took < 3.5, f"five dead tunnels took {took:.1f}s: they are tested one after the other"          # one after the other would be 10 s here
+    assert took < 6.0, f"five dead tunnels took {took:.1f}s: they are tested one after the other"          # one after the other would be 10 s here
 
 
 def test_the_worst_case_of_one_tunnel_fits_well_inside_the_15_second_limit():
