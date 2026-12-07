@@ -1,6 +1,6 @@
 """The tunnel test that runs on the UDM itself (UniFi's API cannot send a ping or a request through a VPN client).
 
-Everything the watchdog asks the UDM to run is the fixed, read-only text built by `build_script`: no UniFi or user text is ever put into it,
+Everything the watchdog asks the UDM to run is the fixed, read-only text built by `build_script` (every tunnel is tested at the same time, so dead tunnels cannot make it slow: at most about 5 s; each result is one line printed as soon as it is ready, so the order does not matter and nothing is written on the UDM): no UniFi or user text is ever put into it,
 and the only value formatted in is the load limit (a validated number). The output is parsed into a `UdmReading`.
 """
 from __future__ import annotations
@@ -27,13 +27,16 @@ l=$(cut -d" " -f1 /proc/loadavg)
 echo "#load $l"
 if awk -v a="$l" 'BEGIN{exit !(a>@LOADMAX@)}'; then exit 0; fi
 echo "#reprov $(journalctl --since "-1min" --no-pager 2>/dev/null | grep -c "vpn/wireguard/clients from [0-9]* to [0-9]*")"
-if ping -c1 -W2 -q 1.1.1.1 >/dev/null 2>&1; then echo "#wan ok"; else echo "#wan fail"; fi
 for i in $(ip -o link show | grep -o "wgclt[0-9]*" | sort -u); do
-  a=$(ip -4 -o addr show dev $i | awk '{print $4}' | cut -d/ -f1)
-  p=$(ping -I $i -c4 -W2 -q 1.1.1.1 2>&1 | tail -2 | tr "\n" " ")
-  h=$(curl -s -o /dev/null -m6 --interface $i -w "%{http_code} %{time_total}" https://www.cloudflare.com/cdn-cgi/trace 2>/dev/null || echo "000 6.0")
-  echo "#tunnel $i $a | $p | $h"
+  (
+    a=$(ip -4 -o addr show dev $i | awk '{print $4}' | cut -d/ -f1)
+    p=$(ping -I $i -c3 -W1 -q 1.1.1.1 2>&1 | tail -2 | tr "\n" " ")
+    h=$(curl -s -o /dev/null -m5 --interface $i -w "%{http_code} %{time_total}" https://www.cloudflare.com/cdn-cgi/trace 2>/dev/null || echo "000 5.0")
+    echo "#tunnel $i $a | $p | $h"
+  ) &
 done
+if ping -c1 -W2 -q 1.1.1.1 >/dev/null 2>&1; then echo "#wan ok"; else echo "#wan fail"; fi
+wait
 """
 
 

@@ -25,6 +25,9 @@ class Gate:
             return DEAD if tunnel.id in self.pre_fail | self.dead else OK         # one verdict per tunnel, like the real tester
         return DEAD if tunnel.id in self.dead else OK
 
+    def reading(self, fresh=False):
+        return object()                                  # the UDM can be asked
+
     def context(self):
         return self.ctx
 
