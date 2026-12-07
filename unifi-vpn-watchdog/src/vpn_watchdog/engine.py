@@ -42,7 +42,6 @@ class Engine:
     ROUTE_GUARD_PAUSE = 1800.0       # after the budget is spent, no routing writes for this long
     TUNNEL_TOGGLES_MAX = 12          # VPN clients switched on or off per window (each one also re-provisions UniFi)
     TUNNEL_TOGGLES_WINDOW = 600.0
-    ORDER_TRIES_MAX = 2              # times one policy is re-created to get it below the device policies, before giving up
 
     def __init__(
         self,
@@ -86,8 +85,6 @@ class Engine:
         self._tunnel_toggles: deque[float] = deque()
         self._toggle_guard_until = 0.0
         self._disabled_by_me: set[str] = set()            # VPN clients the watchdog switched off itself (any other client that is off was stopped by you)
-        self._order_tries: dict[str, int] = {}            # policy name -> times it was re-created to move it below the device policies
-        self._order_blocked: set[str] = set()             # policies given up on (UniFi does not put the copy where the watchdog needs it)
         self._busy = False
         self._blocked_notified: dict[str, float] = {}
         self.listeners: list = []   # callables(status_dict) invoked after each tick (MQTT publisher)
@@ -331,53 +328,7 @@ class Engine:
                 wrote = True
                 self._record("routing_changed", f"group {g.name}: {a.text}")
                 log.info("group %s: %s", g.name, a.text)
-        fixed = self._fix_order(self.unifi.snapshot() if wrote else snap)
-        return self._clean_orphans(snap) or wrote or fixed
-
-    def _fix_order(self, snap: Snapshot) -> bool:
-        """Device policies must come before VLAN policies (UniFi uses the first live one). A new policy lands at the end of UniFi's list, so the
-        watchdog's VLAN policies that sit above a device policy are created again (they land below it) and the old ones are deleted afterwards:
-        the VLAN always has a policy, and only the watchdog's own policies are touched."""
-        if self.clock.now() - self._route_fail.get("*order", -1e9) < 300:
-            return False
-        wrote = False
-        bad = routing.order_fix(snap)
-        gave_up: list[str] = []
-        names = {routing.key(r.description) for r in bad}
-        self._order_tries = {k: n for k, n in self._order_tries.items() if k in names}        # a policy that is in order now starts fresh
-        self._order_blocked &= names
-        for r in bad:
-            name = routing.key(r.description)
-            if name in self._order_blocked:
-                continue
-            if self._order_tries.get(name, 0) >= self.ORDER_TRIES_MAX:
-                # UniFi, not the watchdog, picks where a new policy lands in its list (it is not always the end), so re-creating a policy
-                # cannot be forced to work. Every copy re-provisions the whole network: stop, say so, and leave the order to the user.
-                self._order_blocked.add(name)
-                gave_up.append(name)
-                continue
-            if not self._may_write_routes():
-                break
-            try:
-                if not routing.has_twin_below(snap, r):
-                    self.unifi.create_own_route(routing.clone_body(r))
-                    self._count_route_write()
-                self.unifi.delete_own_route(r.id)
-                self._count_route_write()
-                self._order_tries[name] = self._order_tries.get(name, 0) + 1
-            except UniFiError as e:
-                self._route_fail["*order"] = self.clock.now()
-                self._record("routing_failed", f"could not move the policy \"{r.description}\" below the device policies: {e}", "warning")
-                break
-            wrote = True
-            self._record("routing_changed", f"moved the policy \"{r.description}\" below the device policies (a device policy must come first in UniFi's list)")
-        if gave_up:
-            msg = ("UniFi keeps putting the new copy of " + ", ".join(f"\"{n}\"" for n in gave_up) + " above the device policies, and the watchdog cannot "
-                   "choose where UniFi puts a policy. It stopped re-creating them so UniFi is not re-provisioned over and over: in UniFi's policy table "
-                   "move them below the device policy (or remove the group's devices)")
-            log.error("%s", msg)
-            self.notifier.emit("udm_guard", "VPN watchdog: policy order not fixable", msg, level="warning", key="order", reason=msg)
-        return wrote
+        return self._clean_orphans(snap) or wrote
 
     def _clean_orphans(self, snap: Snapshot) -> bool:
         """A deleted group takes its own policies with it. Only after its group has been missing for 3 cycles in a row, and never when

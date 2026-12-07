@@ -12,48 +12,6 @@ def route_writes(un):
     return [c for c in un.calls if c[0] in ("route-create", "route-delete", "route-update")]
 
 
-def place_new_policies_first(un):
-    """UniFi decides where a new policy lands in its list (it is NOT always the end): the worst case for a VLAN policy is above everything."""
-    real = un.create_own_route
-
-    def create(body):
-        real(body)
-        if not any(t.get("type") == "CLIENT" for t in body["target_devices"]):
-            un.routes.insert(0, un.routes.pop())      # the VLAN copy that was just made goes to the top (above the device policy)
-
-    un.create_own_route = create
-
-
-def test_a_policy_that_unifi_puts_above_the_device_policy_is_not_re_created_forever(make_engine):
-    eng, un, _, notes, clock = make_engine()
-    setup(eng, un, devices=(), routing=True)
-    run(eng, clock, 3)
-    place_new_policies_first(un)
-    setup(eng, un, devices=(TV,))                                              # the device policy appears: the VLAN policies are above it
-    run(eng, clock, 6)
-    settled = len(route_writes(un))
-    run(eng, clock, 200)                                                       # 50 minutes
-    assert len(route_writes(un)) == settled, "kept writing to UniFi although the copies never landed below the device policy"
-    assert len([c for c in un.calls if c[0] == "route-create" and "vlan" in c[1]]) <= 2 * 2 + 2     # at most two tries per VLAN policy
-    assert "udm_guard" in notes.kinds()                                    # and it said so, once
-    assert notes.kinds().count("udm_guard") == 1
-
-
-def test_the_attempt_count_resets_when_the_order_is_fine_again(make_engine):
-    eng, un, _, notes, clock = make_engine()
-    setup(eng, un, devices=(), routing=True)
-    run(eng, clock, 3)
-    place_new_policies_first(un)
-    setup(eng, un, devices=(TV,))
-    run(eng, clock, 30)
-    assert "udm_guard" in notes.kinds()
-    dev = next(r for r in un.routes if r.target_macs)                          # you move the device policy to the top yourself
-    un.routes.remove(dev)
-    un.routes.insert(0, dev)
-    run(eng, clock, 5)
-    assert eng._order_tries == {} and eng._order_blocked == set()
-
-
 def test_a_burst_of_routing_writes_trips_the_budget_and_pauses_the_writes(make_engine):
     """Whatever the bug is, more than ROUTE_WRITES_MAX writes in the window stops all routing writes and raises an alert."""
     eng, un, _, notes, clock = make_engine()
@@ -159,7 +117,7 @@ def test_the_status_shows_how_much_the_watchdog_wrote_to_unifi(make_engine):
     setup(eng, un, devices=(TV,), routing=True)
     run(eng, clock, 4)
     g = eng.status()["guard"]
-    assert g["route_writes"] >= 5 and g["route_writes_max"] == eng.ROUTE_WRITES_MAX and g["tunnel_switches_max"] == eng.TUNNEL_TOGGLES_MAX
+    assert g["route_writes"] == 3 and g["route_writes_max"] == eng.ROUTE_WRITES_MAX and g["tunnel_switches_max"] == eng.TUNNEL_TOGGLES_MAX
     assert g["paused_routing"] is False and g["paused_tunnels"] is False
 
 

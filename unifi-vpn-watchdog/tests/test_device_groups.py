@@ -56,27 +56,18 @@ def test_the_device_policy_follows_a_failover_and_a_change_of_devices(make_engin
     assert own(un)[0].target_macs == {TV, CAM} and len(own(un)) == 1
 
 
-def test_a_device_policy_created_after_the_vlan_policies_gets_them_moved_below_it_without_a_gap(make_engine):
+def test_vlan_policies_are_never_re_created_just_to_move_them_below_a_device_policy(make_engine):
+    """UniFi applies a device's own policy even when a VLAN policy is listed above it (seen live), so re-creating policies to
+    re-order them only made the UDM re-provision its network."""
     eng, un, _, _, clock = make_engine()
     setup(eng, un, devices=(), routing=True)                                   # VLAN policies only
     run(eng, clock, 3)
     first = {key(r.description): r.id for r in own(un)}
-    assert set(first) == {"vpnwd: g1 › vlan20-iot", "vpnwd: g1 › vlan50-vpn"}
-    setup(eng, un, devices=(TV,))                                              # now the TV: its policy lands at the end of UniFi's list
+    setup(eng, un, devices=(TV,))                                              # now the TV: its policy lands after them
     n = len(un.calls)
-    run(eng, clock, 4)
-    descs = [key(r.description) for r in own(un)]
-    assert descs[0] == "vpnwd: g1 › devices"                                  # the device policy now comes first
-    assert sorted(descs[1:]) == ["vpnwd: g1 › vlan20-iot", "vpnwd: g1 › vlan50-vpn"] and len(descs) == 3     # every VLAN still has exactly one policy
-    assert all(r.id not in first.values() for r in own(un) if key(r.description) != "vpnwd: g1 › devices")        # they are new copies
-    calls = [c for c in un.calls[n:] if c[0].startswith("route-")]
-    for d in ("vlan20-iot", "vlan50-vpn"):                                   # for each VLAN the new copy was created before the old one was deleted
-        c = next(i for i, x in enumerate(calls) if x[0] == "route-create" and d in x[1])
-        x = next(i for i, y in enumerate(calls) if y[0] == "route-delete" and y[1] == first[f"vpnwd: g1 › {d}"])
-        assert c < x
-    before = len(un.calls)
-    run(eng, clock, 3)
-    assert len(un.calls) == before                                            # settled: nothing more to do
+    run(eng, clock, 40)
+    assert [c for c in un.calls[n:] if c[0] == "route-delete"] == [] and len([c for c in un.calls[n:] if c[0] == "route-create"]) == 1
+    assert {key(r.description): r.id for r in own(un) if key(r.description) in first} == first      # the same policies, untouched
 
 
 def test_a_device_belongs_to_one_group_the_first_one_routes_it(make_engine):

@@ -5,10 +5,8 @@ sends the VLAN through the group's active VPN client; for the devices a group ha
 `vpnwd: <group> › devices`. A failover only moves those policies to the new client. The watchdog never creates, edits or deletes
 any other policy: a policy is its own only if its name starts with PREFIX (the UniFi client refuses every other write).
 
-UniFi uses the first live policy in its list that covers a device. So a device policy would lose against a VLAN policy that sits above
-it: `order_fix` finds the watchdog's VLAN policies above one of its device policies so that they can be created again before the old ones
-are deleted. UniFi decides where a new policy lands (usually the end, but NOT always: 2026-11-19 it kept landing above the device policy),
-so the engine tries this at most ORDER_TRIES_MAX times per policy and then asks you to move it; every write re-provisions the UDM."""
+A device's own policy and its VLAN's policy can both cover it. On the UniFi versions seen, the device's policy applies even when the VLAN
+policy is listed above it, so the watchdog never re-creates policies to re-order them (every write re-provisions the whole UniFi network)."""
 from __future__ import annotations
 
 import re
@@ -104,20 +102,6 @@ def new_route_body(a: Action, kill_switch: bool = False) -> dict:
             "target_devices": targets}
 
 
-def order_fix(snap: Snapshot) -> list[Route]:
-    """The watchdog's VLAN policies that sit above one of its device policies (the device policy would lose). Create them again, then delete these."""
-    dev_at = [i for i, r in enumerate(snap.routes) if owned_dev(r)]
-    if not dev_at:
-        return []
-    last = max(dev_at)
-    return [r for i, r in enumerate(snap.routes) if owned_vlan(r) and i < last]
-
-
-def clone_body(r: Route) -> dict:
-    """The same policy as a new one (UniFi gives it a new id and puts it at the end of the list)."""
-    return {k: v for k, v in r.raw.items() if k != "_id"}
-
-
 def blockers(vlans: list[str], devices: list[str], tunnel: Tunnel | None, snap: Snapshot) -> list[dict]:
     """Policies of yours that UniFi reads before the watchdog's own policy and that take a picked VLAN or device somewhere else.
 
@@ -177,10 +161,3 @@ def orphans(snap: Snapshot, groups: set[str]) -> list[Route]:
         if m and m.group(1) not in groups:
             out.append(r)
     return out
-
-
-def has_twin_below(snap: Snapshot, r: Route) -> bool:
-    """Is there already a copy of this policy below the last device policy (a clone whose old copy was not deleted yet)?"""
-    at = [i for i, x in enumerate(snap.routes) if owned_dev(x)]
-    last = max(at) if at else -1
-    return any(x.id != r.id and key(x.description) == key(r.description) and i > last for i, x in enumerate(snap.routes))

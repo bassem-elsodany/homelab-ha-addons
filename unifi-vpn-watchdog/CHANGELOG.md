@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2
+
+- **No more policy re-ordering.** The add-on used to delete and re-create its VLAN policies so they would be listed below a device's policy. UniFi applies a device's own policy even when the VLAN policy is listed above it (seen live), and every one of those writes made UniFi re-provision its whole network, so the re-ordering is removed.
+
 ## 1.3.1
 
 - **Lighter on the UDM and on Home Assistant:** with the UDM test on, the add-on no longer reads UniFi's traffic-flow log (nothing used it, and it was its heaviest read), and the SSH library no longer writes its connection chatter to the log every minute.
