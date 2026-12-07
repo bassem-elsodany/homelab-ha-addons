@@ -81,6 +81,9 @@ class Engine:
         self._route_guard_until = 0.0
         self._attempt_counted: set[str] = set()            # groups whose current attempt already counts as a switch (UDM test), so _commit does not count it twice
         self._hold_notified: dict[str, float] = {}        # group -> when check_hold was last sent (one alert per 30 minutes)
+        self._reload_reading = 0.0                        # the UDM reading last counted for the reload alarm
+        self._reload_streak = 0                           # readings in a row that showed UniFi reloading again and again
+        self._reload_notified = -1e12
         self._slow_notified: dict[str, float] = {}        # VPN client id -> when it was last reported slow (one alert per 30 minutes)
         self._tunnel_toggles: deque[float] = deque()
         self._toggle_guard_until = 0.0
@@ -160,6 +163,7 @@ class Engine:
                 self._snap = snap = self.unifi.snapshot()
         except UniFiError as e:
             log.warning("disconnecting unused tunnels / routing skipped: %s", e)
+        self._watch_reloads()
         if log.isEnabledFor(logging.DEBUG):       # DEBUG log level: every check cycle also shows up in the Events tab
             self._log_check(snap)
         self.last_tick = self.clock.now()
@@ -185,6 +189,8 @@ class Engine:
         """keep_ready > 1: keep the next (keep_ready - 1) VPN clients of the fallback order switched on and connected, so a failover to
         one of them needs no waiting. They carry no traffic of the group: the routing policy decides that, and it points at the active one."""
         self._warm[g.name] = set()
+        if getattr(self.tester, "one_candidate_per_attempt", False):
+            return          # the UDM test tries a candidate right before it is used; a spare would be switched on untested
         gs = self.store.group(g.name)
         cur = snap.tunnels.get(gs.current_id or "")
         if g.keep_ready <= 1 or cur is None or not cur.enabled:
@@ -282,6 +288,23 @@ class Engine:
         self.unifi.set_tunnel_enabled(tunnel_id, enabled)
         self._tunnel_toggles.append(self.clock.now())
         (self._disabled_by_me.discard if enabled else self._disabled_by_me.add)(tunnel_id)
+
+    def _watch_reloads(self) -> None:
+        """Something that keeps writing to UniFi makes it reload its whole network again and again, and every VLAN slows down (2026-11-19).
+        The UDM test sees those reloads: three readings in a row with several of them raise one alarm per 30 minutes, whoever is writing."""
+        last = getattr(self.tester, "last_reading", None)
+        r = last() if callable(last) else None
+        if r is None or r.at == self._reload_reading:
+            return
+        self._reload_reading = r.at
+        self._reload_streak = self._reload_streak + 1 if r.reprovisions_1m >= 6 else 0      # a normal switch logs a few lines once, a loop does it every minute
+        now = self.clock.now()
+        if self._reload_streak >= 3 and now - self._reload_notified >= 1800:
+            self._reload_notified = now
+            msg = (f"UniFi reloaded its network again and again for the last few minutes ({r.reprovisions_1m} reload log lines in the last minute). "
+                   "Something keeps changing its settings, and every VLAN is slower while that lasts. Check what is writing to UniFi.")
+            log.error("%s", msg)
+            self.notifier.emit("udm_busy", "UniFi keeps reloading its network", msg, level="critical", key="udm_busy", reason=msg)
 
     def _udm_status(self, now: float) -> dict[str, Any] | None:
         """The last reading of the UDM test (None when the UDM test is not on or has not read anything yet)."""
