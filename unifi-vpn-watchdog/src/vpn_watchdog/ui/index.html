@@ -387,7 +387,8 @@
   .st-sec { display: flex; flex-wrap: wrap; gap: 16px 32px; padding: 24px 0; border-top: 1px solid var(--hair); }
   .st-lab { flex: 0 0 240px; display: flex; flex-direction: column; gap: 4px; } .st-lab b { font-size: 15px; } .st-lab span { font-size: 13px; line-height: 19px; color: var(--muted); }
   .st-body { flex: 1 1 420px; min-width: 0; }
-  .st-name { font: 500 19px/1.35 'IBM Plex Mono', monospace; overflow-wrap: anywhere; } .st-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .st-chip { padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; }
+  .st-name { font: 500 19px/1.35 'IBM Plex Mono', monospace; overflow-wrap: anywhere; } .st-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .st-chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; }
+  .st-wifi { border-color: var(--accent); background: var(--accentbg); color: var(--accentink); font-weight: 600; }
   .st-vals { display: flex; flex-wrap: wrap; gap: 8px 48px; } .st-val { display: flex; flex-direction: column; gap: 2px; } .st-val span { font-size: 12px; color: var(--muted); } .st-val b { font-size: 20px; font-weight: 600; } .st-val b.t-warn { color: var(--warnink); } .st-val b.t-bad { color: var(--bad); }
   .st-step { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 8px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; } .st-step.s-on { border-color: var(--ok); background: var(--okbg); }
   .st-step > b { flex: 0 0 28px; font-size: 12px; color: var(--muted); } .st-sname { flex: 1 1 280px; min-width: 0; overflow-wrap: anywhere; font: 13px 'IBM Plex Mono', monospace; }
@@ -554,8 +555,16 @@ function ovState(d, g) {          // [kind, word, line in the list]
 }
 const stCount = (g) => (g.networks || []).reduce((a, x) => a + (x.count || 0), 0);
 const stDevNames = (g) => g.device_net ? g.device_net.devices.map((x) => x.name || x.mac) : [];
-function stUsedLine(g) { if (g.device_net) return stDevNames(g).slice(0, 2).join(", "); const n = stCount(g); return n ? `${n} device${n === 1 ? "" : "s"}` : (g.networks || []).map((x) => x.name).join(", "); }
-function stChips(g) { const n = stCount(g), c = (g.networks || []).map((x) => x.name); if (n) c.push(`${n} device${n === 1 ? "" : "s"}`); return c.concat(stDevNames(g)); }
+const stWifi = (g) => [...new Set((g.networks || []).flatMap((x) => x.wifi || []).concat(g.device_net ? g.device_net.devices.map((x) => x.wifi).filter(Boolean) : []))];   // Wi-Fi names of the networks and devices
+function stUsedLine(g) { const wf = stWifi(g); if (g.device_net) return stDevNames(g).slice(0, 2).join(", ") + (wf.length ? ` on ${wf.join(", ")}` : ""); if (wf.length) return wf.join(", "); const n = stCount(g); return n ? `${n} device${n === 1 ? "" : "s"}` : (g.networks || []).map((x) => x.name).join(", "); }
+const stWifiIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.8a10 10 0 0 1 13 0M9 16.4a5 5 0 0 1 6 0"></path><circle cx="12" cy="20" r="1"></circle></svg>';
+function stChips(g) {          // what the group affects: each VLAN with its Wi-Fi names, the device count, the chosen devices
+  const chip = (t) => `<span class="st-chip">${esc(t)}</span>`, wifi = (t) => `<span class="st-chip st-wifi">${stWifiIcon}Wi-Fi ${esc(t)}</span>`, n = stCount(g);
+  let out = (g.networks || []).map((x) => chip(x.name) + (x.wifi || []).map(wifi).join("")).join("");
+  if (n) out += chip(`${n} device${n === 1 ? "" : "s"}`);
+  if (g.device_net) out += g.device_net.devices.map((x) => chip(x.name || x.mac) + (x.wifi ? wifi(x.wifi) : "")).join("");
+  return out;
+}
 const stDot = (k) => `<i class="st-dot t-${k}"></i>`;
 function stSentence(e) {          // one plain sentence per event
   const t = e.tunnel || "the next VPN", why = e.reason || "";
@@ -588,7 +597,7 @@ function stDetail(d, g, phoneMode) {
   const buttons = (g.has_order && lane.length > 1 ? `<button class="act" ${phoneMode ? `data-ph="sheet" data-t="switch" ${gA}` : `data-ov="jump" ${gA}`} ${dis}>Switch exit</button>` : "") + (resume ? "" : `<button class="act" ${A("pause", gA)} ${dis}>Pause</button>`);
   const noteText = live.stopped ? "It switched too many times and stopped, so the UDM is not kept busy. It stays on the VPN below until you resume." : g.paused ? "Paused. It does nothing until you resume it." : g.exhausted ? "No VPN in its list passed its test. It keeps the current one and tries again soon." : !g.has_order ? "Set its fallback order in Settings so it knows where to move if this VPN fails." : "";
   const note = noteText ? `<div class="st-alert t-${k === "ok" ? "idle" : k}"><span>${esc(noteText)}</span>${resume ? `<button class="act primary" ${A("resume", gA)} ${dis}>Resume ${esc(g.name)}</button>` : ""}</div>` : "";
-  const chips = stChips(g).map((c) => `<span class="st-chip">${esc(c)}</span>`).join("");
+  const chips = stChips(g);
   const out = stSection("Goes out through", resume ? "The VPN it was left on." : g.device_net && !(g.networks || []).length ? "The VPN these devices use now." : "The VPN these networks use now.", `<div class="st-name">${esc(g.active || "No VPN switched on")}</div><div class="st-chips">${chips}</div>`);
   const tested = pr.loss != null || pr.seconds != null, age = live.last_probe_age;
   const today = stValue("Switched today", lim.switches_day_max ? `${lim.switches_day ?? 0} of ${lim.switches_day_max}` : String(lim.switches_day ?? 0), lim.switches_day >= lim.switches_day_max ? "bad" : "");

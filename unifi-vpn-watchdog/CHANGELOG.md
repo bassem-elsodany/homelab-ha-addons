@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0
+
+- **The Wi-Fi name next to each network:** a group now shows, beside its VLAN, the Wi-Fi networks on it (and for chosen devices, the Wi-Fi they are on), also in the list on the left, so you can see what it affects. Switched-off and hidden Wi-Fi networks are not shown. The Wi-Fi list is read from UniFi at most every five minutes, and only names are kept.
+
 ## 1.5.0
 
 - **The Status page now works like Settings:** your groups on the left (with a dot and one line each, and a few UDM numbers under them), the chosen group on the right: where it goes out, its health, its fallback order (with "Use this one" to switch) and what happened to it, in plain sentences. A stopped or paused group says why, with Resume. The phone layout is the same list with the chosen group underneath. The cards, banner and bar charts of 1.2.0 to 1.4.0 are gone.

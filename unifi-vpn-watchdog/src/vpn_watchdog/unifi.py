@@ -42,6 +42,7 @@ class UniFiClient:
         self.cfg = cfg
         self._known_cache: tuple[float, dict[str, dict[str, Any]]] | None = None
         self._flow_cache: tuple[float, dict[str, FlowStat]] | None = None
+        self._wlan_cache: tuple[float, dict[str, list[str]]] | None = None
         self.read_flows = True       # switched off when the UDM test is on: nothing uses the flow log then, and it is the heaviest read
         self._http = httpx.Client(
             base_url=f"{cfg.url.rstrip('/')}/proxy/network",
@@ -111,7 +112,7 @@ class UniFiClient:
             if c.get("network_id")
         }
         routes = [self._parse_route(r) for r in routes_raw]
-        return Snapshot(tunnels, connections, routes, networks, self._wan_ip(), network_info, self._clients(), self._known(), self._flows(set(tunnels)) if self.read_flows else {})
+        return Snapshot(tunnels, connections, routes, networks, self._wan_ip(), network_info, self._clients(), self._known(), self._flows(set(tunnels)) if self.read_flows else {}, self._wlans())
 
     def _flows(self, tunnel_ids: set[str]) -> dict[str, FlowStat]:
         """Per VPN client: how many of the flows of the last few minutes left through it, how many got nothing back, bytes out and in.
@@ -138,6 +139,24 @@ class UniFiClient:
             st.zero_rx += 0 if (td.get("bytes_rx") or 0) else 1
         self._flow_cache = (time.time(), out)
         return out
+
+    def _wlans(self) -> dict[str, list[str]]:
+        """Which Wi-Fi names each network has (switched-on, visible ones), read at most every five minutes. UniFi's Wi-Fi records hold the
+        passwords: only the name and the network are ever kept. Failure is not fatal."""
+        if self._wlan_cache and time.time() - self._wlan_cache[0] < 300:
+            return self._wlan_cache[1]
+        try:
+            raw = (self._request("GET", self._s("rest/wlanconf")) or {}).get("data", [])
+        except UniFiError as e:
+            log.debug("could not read the Wi-Fi networks: %s", e)
+            return self._wlan_cache[1] if self._wlan_cache else {}
+        out: dict[str, list[str]] = {}
+        for w in raw:
+            nid, name = w.get("networkconf_id"), w.get("name")
+            if nid and name and w.get("enabled", True) and not w.get("hide_ssid"):
+                out.setdefault(nid, []).append(name)
+        self._wlan_cache = (time.time(), {k: sorted(v) for k, v in out.items()})
+        return self._wlan_cache[1]
 
     def _known(self) -> dict[str, dict[str, Any]]:
         """Every device UniFi has seen (for picking a device in a group), read at most every two minutes. Failure is not fatal."""
@@ -169,7 +188,8 @@ class UniFiClient:
             if c.get("tx_bytes-r") is not None or c.get("rx_bytes-r") is not None:
                 rate = int(((c.get("tx_bytes-r") or 0) + (c.get("rx_bytes-r") or 0)) * 8)      # bytes/s -> bit/s
             out[c["mac"].lower()] = {"name": c.get("name") or c.get("hostname") or "", "ip": c.get("ip"),
-                                     "network": c.get("network"), "network_id": c.get("network_id"), "rate_bps": rate, "wired": bool(c.get("is_wired"))}
+                                     "network": c.get("network"), "network_id": c.get("network_id"), "rate_bps": rate, "wired": bool(c.get("is_wired")),
+                                     "wifi": None if c.get("is_wired") else c.get("essid")}
         return out
 
     def _wan_ip(self) -> str | None:
