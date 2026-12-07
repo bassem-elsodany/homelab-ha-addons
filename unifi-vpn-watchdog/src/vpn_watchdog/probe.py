@@ -218,6 +218,8 @@ class UdmTester(TunnelTester):
 
 def make_tester(cfg: ProbeCfg, unifi: UniFiClient | None, clock: Clock, state_dir: str | None) -> TunnelTester:
     """The UDM test when an SSH login is filled in, otherwise the old behaviour (nothing changes without it)."""
+    if unifi is not None:
+        unifi.read_flows = not cfg.ssh.configured
     if cfg.ssh.configured:
         return UdmTester(cfg, UdmSsh(cfg.ssh, host_key_file=os.path.join(state_dir, "udm_host_key") if state_dir else None), clock)
     return TunnelTester(cfg, unifi, Prober(cfg), clock)

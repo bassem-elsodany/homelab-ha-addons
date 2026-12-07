@@ -17,6 +17,7 @@ from .config import SshCfg
 from .models import TunnelProbe, UdmReading
 
 log = logging.getLogger("vpn_watchdog.udm")
+logging.getLogger("paramiko").setLevel(logging.WARNING)       # its per-connection chatter would fill the log once a minute
 
 
 class UdmError(Exception):

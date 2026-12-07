@@ -42,6 +42,7 @@ class UniFiClient:
         self.cfg = cfg
         self._known_cache: tuple[float, dict[str, dict[str, Any]]] | None = None
         self._flow_cache: tuple[float, dict[str, FlowStat]] | None = None
+        self.read_flows = True       # switched off when the UDM test is on: nothing uses the flow log then, and it is the heaviest read
         self._http = httpx.Client(
             base_url=f"{cfg.url.rstrip('/')}/proxy/network",
             headers={"X-API-Key": cfg.api_key},
@@ -110,7 +111,7 @@ class UniFiClient:
             if c.get("network_id")
         }
         routes = [self._parse_route(r) for r in routes_raw]
-        return Snapshot(tunnels, connections, routes, networks, self._wan_ip(), network_info, self._clients(), self._known(), self._flows(set(tunnels)))
+        return Snapshot(tunnels, connections, routes, networks, self._wan_ip(), network_info, self._clients(), self._known(), self._flows(set(tunnels)) if self.read_flows else {})
 
     def _flows(self, tunnel_ids: set[str]) -> dict[str, FlowStat]:
         """Per VPN client: how many of the flows of the last few minutes left through it, how many got nothing back, bytes out and in.
