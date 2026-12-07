@@ -10,7 +10,7 @@ def _overview_js() -> str:
 
 
 def test_the_page_has_the_overview_and_the_old_map_is_gone():
-    for needle in ('id="overview"', 'id="ovtoggle"', 'id="detailsBox"', "ovDetails(d)"):
+    for needle in ('id="overview"', "st-sheet", "stDetail(", "stSentence("):
         assert needle in HTML, needle
     for gone in ('id="map"', "function renderMap", "renderMap(", "drawLinks", 'id="vfilter"'):
         assert gone not in HTML, f"the old map is still there: {gone}"
@@ -28,4 +28,4 @@ def test_the_phone_home_uses_the_same_overview():
 
 def test_state_classes_cannot_collide_with_the_global_colour_classes():
     js = _overview_js()
-    assert 'class="ov-card ${k}"' not in js and 'class="ov-banner ${kind}"' not in js            # a bare "ok"/"warn"/"bad" on a container recolours all its text
+    assert 'class="st-pill ${k}"' not in js and 'class="st-dot ${k}"' not in js            # a bare "ok"/"warn"/"bad" on a container recolours all its text

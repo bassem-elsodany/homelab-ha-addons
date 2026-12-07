@@ -46,3 +46,14 @@ def test_the_status_carries_the_last_udm_reading_only_when_the_udm_test_is_on(ma
     eng.tick()
     u = eng.status()["udm"]
     assert u["load"] == 2.4 and u["wan_ok"] is True and 30 <= u["age"] <= 60
+
+
+def test_an_event_keeps_which_group_and_tunnel_it_is_about():
+    from conftest import FakeClock
+    from vpn_watchdog.notify import Notifier
+    n = Notifier([], FakeClock())
+    n.emit("switch", "VPN g1 -> B", "manual switch", group="g1", tunnel="B", previous="A", reason="manual switch")
+    e = n.history[0]
+    assert (e["group"], e["tunnel"], e["previous"], e["reason"]) == ("g1", "B", "A", "manual switch")
+    n.record("paused", "group g1: paused")
+    assert n.history[0].get("group") is None                      # plain history lines are unchanged
